@@ -245,8 +245,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7c174c9702b8d455fb07177ac06cd328, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  metaManager: {fileID: 396395065}
+  energySystem: {fileID: 396395067}
   energyText: {fileID: 2106262957}
+  regenTimerText: {fileID: 0}
 --- !u!114 &45609197
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -594,27 +595,14 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 396395066}
-  - component: {fileID: 396395065}
+  - component: {fileID: 396395067}
   m_Layer: 0
-  m_Name: MetaManager
+  m_Name: Economy
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &396395065
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 396395064}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 22b202ca261e64177af4d8577b413bd7, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  energy: 50
 --- !u!4 &396395066
 Transform:
   m_ObjectHideFlags: 0
@@ -630,6 +618,19 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1493748168}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &396395067
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 396395064}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0585a332ed7004ad8bc59ef9a0605e48, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  config: {fileID: 11400000, guid: aac27f63b6c0349359d39bb1b0af469d, type: 2}
 --- !u!1 &410087039
 GameObject:
   m_ObjectHideFlags: 0
@@ -781,7 +782,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   boardManager: {fileID: 1113892133}
-  metaManager: {fileID: 396395065}
+  energySystem: {fileID: 396395067}
 --- !u!4 &434616270
 Transform:
   m_ObjectHideFlags: 0
@@ -1294,7 +1295,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   boardManager: {fileID: 1113892133}
-  metaManager: {fileID: 396395065}
+  energySystem: {fileID: 396395067}
   config: {fileID: 11400000, guid: 5365bfb8bba6c49188b49f5f28b9f039, type: 2}
   maxActiveOrders: 3
 --- !u!1 &656012392

@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Alchemia.Board;
 using Alchemia.Data;
-using Alchemia.Systems;
+using Alchemia.Meta;
 
 namespace Alchemia.Generator
 {
@@ -17,7 +17,7 @@ namespace Alchemia.Generator
     public class GeneratorManager : MonoBehaviour
     {
         [SerializeField] private BoardManager boardManager;
-        [SerializeField] private MetaManager metaManager;
+        [SerializeField] private EnergySystem energySystem;
         
         private readonly Dictionary<string, float> _readyAt = new Dictionary<string, float>();
 
@@ -55,7 +55,7 @@ namespace Alchemia.Generator
             }
 
             // 2. Energy availability
-            if (!metaManager.HasEnergy(gen.energyCost))
+            if (!energySystem.HasEnergy(gen.energyCost))
             {
                 OnGenerateFailed?.Invoke(GenerateFailReason.NoEnergy);
                 return false;
@@ -70,7 +70,7 @@ namespace Alchemia.Generator
             }
 
             // Generate
-            metaManager.TrySpendEnergy(gen.energyCost);
+            energySystem.TrySpend(gen.energyCost);
             foreach (var (x, y) in cellsToFill)
             {
                 string chainId = gen.possibleChainIds[Random.Range(0, gen.possibleChainIds.Count)];

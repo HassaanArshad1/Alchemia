@@ -2,14 +2,14 @@ using System.Collections.Generic;
 using UnityEngine;
 using Alchemia.Board;
 using Alchemia.Data;
-using Alchemia.Systems;
+using Alchemia.Meta;
 
 namespace Alchemia.Order
 {
     public class OrderManager : MonoBehaviour
     {
         [SerializeField] private BoardManager boardManager;
-        [SerializeField] private MetaManager metaManager;
+        [SerializeField] private EnergySystem energySystem;
         [SerializeField] private OrderGenerationConfig config;
         [SerializeField] private int maxActiveOrders = 3;
 
@@ -57,7 +57,7 @@ namespace Alchemia.Order
             }
 
             boardManager.RemoveItem(x, y);
-            metaManager.AddEnergy(order.RewardEnergy);
+            energySystem.Add(order.RewardEnergy); // Step 11: orders pay coins + XP instead
 
             _activeOrders.Remove(order);
             OnOrderFulfilled?.Invoke(order);
