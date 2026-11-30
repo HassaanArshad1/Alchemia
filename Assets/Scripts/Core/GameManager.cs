@@ -15,7 +15,8 @@ namespace Alchemia.Core
 
         public static event Action<GameState> OnStateChanged;
 
-        public GameState CurrentState { get; private set; } = GameState.Menu;
+        // The game boots straight into the board (no menu screen yet), so it starts in Playing.
+        public GameState CurrentState { get; private set; } = GameState.Playing;
 
         private void Awake()
         {
@@ -32,11 +33,6 @@ namespace Alchemia.Core
             if (transform.parent != null)
                 transform.SetParent(null);
             DontDestroyOnLoad(gameObject);
-        }
-
-        private void Start()
-        {
-            SetState(GameState.Menu);
         }
 
         public void SetState(GameState newState)
