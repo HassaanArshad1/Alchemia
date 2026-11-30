@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using Alchemia.Data;
-using Alchemia.Generator;
 using UnityEngine;
 
 namespace Alchemia.Board
@@ -34,6 +33,10 @@ namespace Alchemia.Board
         public event Action<int, int, int, int> OnItemMoved;
 
         public event Action<int, int, ItemData> OnItemsMerged;
+
+        // Raised after OnItemsMerged when the merge produced the top tier of its chain.
+        // Hook for celebration feedback (Step 14); no economy logic hangs off it.
+        public event Action<int, int, ItemData> OnMaxTierCreated;
 
         private void Awake()
         {
@@ -138,11 +141,7 @@ namespace Alchemia.Board
             
             MergeItem current = itemRegistry.GetItem(a.chainId, a.tier);
             MergeItem next = itemRegistry.GetNextTier(current);
-            if (next == null)
-            {
-                OnMaxTierReached(a);
-                return false;
-            }
+            if (next == null) return false; // both items are already max tier; nothing to merge into
 
             ItemData result = new ItemData(next.ChainId, next.Tier); 
 
@@ -151,11 +150,9 @@ namespace Alchemia.Board
             PlaceItem(toX, toY, result);
 
             OnItemsMerged?.Invoke(toX, toY, result);
+            if (itemRegistry.IsMaxTier(next))
+                OnMaxTierCreated?.Invoke(toX, toY, result);
             return true;
-        }
-        private void OnMaxTierReached(ItemData item)
-        {
-            // Intentionally empty. Reserved for order-sink logic.
         }
 
         public bool TryGetFirstEmptyCell(out int x, out int y)

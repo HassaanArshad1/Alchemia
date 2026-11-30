@@ -42,7 +42,7 @@ Polish the core loop first (Phase 1) before building the meta (Phase 2).
 - Generators are **off-board** (a dock at the bottom of the screen), never on the grid, never mergeable.
 - Board-full on generate = fail the whole generation (all-or-nothing). No queueing.
 - Board clog relief: **sell items for coins** (select item -> info bar -> sell; higher tiers sell for more). No free trash.
-- No automatic cash-in at max tier. Max-tier items are used by big orders or sold. `OnMaxTierReached` is a hook for celebration feedback only.
+- No automatic cash-in at max tier. Max-tier items are used by big orders or sold. `BoardManager.OnMaxTierCreated` is a hook for celebration feedback only.
 
 **Economy**
 - Currencies: **coins** (soft currency, spent on shop upgrades) and **energy** (capped, regenerating, spent on generator taps). Plus **XP / player level** (level-ups grant rewards such as energy refills and unlocks).
@@ -103,8 +103,9 @@ Chains so far: potion (5 tiers), herb (4), bottle (4), crystal (3).
 - Data: `Width`, `Height`, `InBounds`, `GridToWorld`, `WorldToGrid`, `GetCell`, `IsEmpty`
 - Mutation: `PlaceItem`, `RemoveItem`, `MoveItem` (swaps if target occupied), `TryMerge`
 - Queries: `TryGetFirstEmptyCell`, `TryGetEmptyCells(count, out list)`, `TryFindItemOfType(chainId, tier, out x, out y)`
-- Events: `OnItemPlaced`, `OnItemRemoved`, `OnItemMoved`, `OnItemsMerged`
-- `TryMerge` resolves the next tier via `ItemRegistry.GetItem` + `GetNextTier`. A `null` next tier calls `OnMaxTierReached` (empty; reserved for celebration feedback, see Locked decisions).
+- Events: `OnItemPlaced`, `OnItemRemoved`, `OnItemMoved`, `OnItemsMerged`, `OnMaxTierCreated` (raised after `OnItemsMerged` when the result is the top tier of its chain; celebration hook)
+- `TryMerge` resolves the next tier via `ItemRegistry.GetItem` + `GetNextTier`. Two max-tier items simply refuse to merge (returns false).
+- `ItemRegistry`: `GetItem` logs a warning when missing (use it when the item must exist); `TryGetItem` / `GetNextTier` / `IsMaxTier` are silent (a missing next tier just means max tier).
 - `cellSize` and `origin` are private. Derive spacing with `Vector3.Distance(GridToWorld(0,0), GridToWorld(1,0))` rather than adding getters.
 
 **Views**: `BoardView` listens to board events and spawns/despawns `ItemView` via `ItemViewPool`. Item scale is derived from cell size at spawn (`itemFillFactor`, default 0.85), never baked into the prefab. `ItemView` prefab `SpriteRenderer` uses sorting order 1 so items draw above the board background (order 0); only the `Default` sorting layer exists.
@@ -147,7 +148,6 @@ Post-processing is OFF on Main Camera: the URP template `Global Volume` (Neutral
 
 - Current code still reflects the old design in places (orders pay energy, single-item orders). Those are reworked in Steps 10-11; don't patch them piecemeal before then.
 - `MetaManager` must not grow: Step 10 splits it rather than extending it.
-- `BoardManager` has an unused `using Alchemia.Generator;`. Remove it to keep Board independent of Generator.
 - `OrderManager.maxActiveOrders` (private, default 3) must match the number of `OrderSlotView`s under the order dock.
 - `GeneratorManager` cooldown is `Time.time` based. Save/load should store remaining seconds, not absolute time.
 - Fail feedback (merge rejected / cooldown / no energy / board full / order mismatch) is silent or console-only. Real feedback belongs to Step 14.

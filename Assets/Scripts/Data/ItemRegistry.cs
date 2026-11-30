@@ -45,9 +45,20 @@ namespace Alchemia.Data
             return result;
         }
 
+        // Silent lookup for cases where a missing item is expected (e.g. probing for the next tier).
+        public bool TryGetItem(string chainId, int tier, out MergeItem item)
+        {
+            if (lookup == null) BuildLookup();
+            return lookup.TryGetValue(MakeKey(chainId, tier), out item) && item != null;
+        }
+
+        // Returns null at the top of a chain. That is expected, so no warning is logged.
         public MergeItem GetNextTier(MergeItem current)
         {
-            return GetItem(current.ChainId, current.Tier + 1);
+            TryGetItem(current.ChainId, current.Tier + 1, out MergeItem next);
+            return next;
         }
+
+        public bool IsMaxTier(MergeItem item) => GetNextTier(item) == null;
     }
 }
