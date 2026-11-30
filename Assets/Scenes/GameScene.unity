@@ -596,6 +596,8 @@ GameObject:
   m_Component:
   - component: {fileID: 396395066}
   - component: {fileID: 396395067}
+  - component: {fileID: 396395069}
+  - component: {fileID: 396395068}
   m_Layer: 0
   m_Name: Economy
   m_TagString: Untagged
@@ -628,6 +630,34 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0585a332ed7004ad8bc59ef9a0605e48, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  config: {fileID: 11400000, guid: aac27f63b6c0349359d39bb1b0af469d, type: 2}
+--- !u!114 &396395068
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 396395064}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc2bcf98fbb164f4da6f38d753dbf845, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  config: {fileID: 11400000, guid: aac27f63b6c0349359d39bb1b0af469d, type: 2}
+  energySystem: {fileID: 396395067}
+  wallet: {fileID: 396395069}
+--- !u!114 &396395069
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 396395064}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d6050dbfa8bcf4addb7e844273395a67, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   config: {fileID: 11400000, guid: aac27f63b6c0349359d39bb1b0af469d, type: 2}
