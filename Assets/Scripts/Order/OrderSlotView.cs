@@ -7,8 +7,7 @@ namespace Alchemia.Order
     public class OrderSlotView : MonoBehaviour
     {
         [Header("Visuals")]
-        [SerializeField] private Image icon;
-        [SerializeField] private Text requestText;
+        [SerializeField] private Image itemIcon;
         [SerializeField] private Text rewardText;
 
         private Button _button;
@@ -27,13 +26,13 @@ namespace Alchemia.Order
             if (_button != null) _button.onClick.RemoveListener(OnTapped);
         }
 
-        public void Bind(OrderManager orderManager, Order order)
+        public void Bind(OrderManager orderManager, Order order, Sprite icon)
         {
             _orderManager = orderManager;
             _orderId = order.OrderId;
             _isBound = true;
 
-            if (requestText != null) requestText.text = $"{order.ChainId} T{order.Tier}";
+            if (itemIcon != null) itemIcon.sprite = icon;
             if (rewardText != null) rewardText.text = $"+{order.RewardEnergy}";
 
             gameObject.SetActive(true);

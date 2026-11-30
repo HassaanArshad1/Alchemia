@@ -1,12 +1,14 @@
 using System.Collections.Generic;
 using UnityEngine;
+using Alchemia.Data;
 
 namespace Alchemia.Order
 {
     public class OrderDockController : MonoBehaviour
     {
         [SerializeField] private OrderManager orderManager;
-        [SerializeField] private List<OrderSlotView> slots; // sized to maxActiveOrders
+        [SerializeField] private ItemRegistry itemRegistry;
+        [SerializeField] private List<OrderSlotView> slots;
 
         private readonly Dictionary<int, OrderSlotView> _boundSlots = new Dictionary<int, OrderSlotView>();
 
@@ -31,7 +33,10 @@ namespace Alchemia.Order
                 return;
             }
 
-            freeSlot.Bind(orderManager, order);
+            MergeItem definition = itemRegistry.GetItem(order.ChainId, order.Tier);
+            Sprite icon = definition != null ? definition.Sprite : null;
+
+            freeSlot.Bind(orderManager, order, icon);
             _boundSlots[order.OrderId] = freeSlot;
         }
 
@@ -50,9 +55,7 @@ namespace Alchemia.Order
             {
                 bool taken = false;
                 foreach (var bound in _boundSlots.Values)
-                {
                     if (bound == slot) { taken = true; break; }
-                }
                 if (!taken) return slot;
             }
             return null;

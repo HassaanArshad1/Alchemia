@@ -9,6 +9,7 @@ namespace Alchemia.Generator
     {
         [SerializeField] private GeneratorData generator;
         [SerializeField] private GeneratorManager generatorManager;
+        [SerializeField] private ItemRegistry itemRegistry;
 
         [Header("Optional visuals")]
         [SerializeField] private Image cooldownOverlay;
@@ -20,6 +21,16 @@ namespace Alchemia.Generator
         {
             _button = GetComponent<Button>();
             _button.onClick.AddListener(OnTapped);
+            SetIconFromGeneratorOutput();
+        }
+
+        private void SetIconFromGeneratorOutput()
+        {
+            if (icon == null || itemRegistry == null || generator == null) return;
+            if (generator.possibleChainIds == null || generator.possibleChainIds.Count == 0) return;
+
+            MergeItem definition = itemRegistry.GetItem(generator.possibleChainIds[0], 1);
+            if (definition != null) icon.sprite = definition.Sprite;
         }
 
         private void OnDestroy()
