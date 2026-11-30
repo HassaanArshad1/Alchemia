@@ -26,6 +26,11 @@ namespace Alchemia.Core
             }
 
             Instance = this;
+
+            // DontDestroyOnLoad only works on root objects. Detach so the scene can keep
+            // GameManager grouped under "Managers" for organization without breaking persistence.
+            if (transform.parent != null)
+                transform.SetParent(null);
             DontDestroyOnLoad(gameObject);
         }
 
