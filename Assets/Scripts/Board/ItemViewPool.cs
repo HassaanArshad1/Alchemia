@@ -27,10 +27,10 @@ namespace Alchemia.Board
             return view;
         }
         
-        public ItemView Spawn(MergeItem item, Vector3 worldPosition)
+        public ItemView Spawn(MergeItem item, Vector3 worldPosition, float targetWorldSize)
         {
             ItemView view = pool.Count > 0 ? pool.Dequeue() : CreateNew();
-            view.Setup(item, worldPosition);
+            view.Setup(item, worldPosition, targetWorldSize);
             return view;
         }
 

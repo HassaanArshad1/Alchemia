@@ -13,12 +13,23 @@ namespace Alchemia.Board
         {
             spriteRenderer = GetComponent<SpriteRenderer>();
         }
-
-        public void Setup(MergeItem item, Vector3 worldPosition)
+        
+        public void Setup(MergeItem item, Vector3 worldPosition, float targetWorldSize)
         {
             CurrentItem = item;
             spriteRenderer.sprite = item != null ? item.Sprite : null;
             transform.position = worldPosition;
+
+            if (spriteRenderer.sprite != null && targetWorldSize > 0f)
+            {
+                float nativeSize = Mathf.Max(
+                    spriteRenderer.sprite.bounds.size.x,
+                    spriteRenderer.sprite.bounds.size.y);
+                transform.localScale = nativeSize > 0f
+                    ? Vector3.one * (targetWorldSize / nativeSize)
+                    : Vector3.one;
+            }
+
             gameObject.SetActive(true);
         }
 

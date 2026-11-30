@@ -10,8 +10,11 @@ namespace Alchemia.Board
         [SerializeField] private ItemViewPool itemViewPool;
         [SerializeField] private ItemRegistry itemRegistry;
 
+        [SerializeField] private float itemFillFactor = 0.85f;
+        
         private readonly Dictionary<(int x, int y), ItemView> activeViews = new Dictionary<(int x, int y), ItemView>();
-
+        private float cellWorldSize;
+        
         private void OnEnable()
         {
             boardManager.OnItemPlaced += HandleItemPlaced;
@@ -25,13 +28,18 @@ namespace Alchemia.Board
             boardManager.OnItemRemoved -= HandleItemRemoved;
             boardManager.OnItemMoved -= HandleItemMoved;
         }
+        
+        private void Awake()
+        {
+            cellWorldSize = Vector3.Distance(boardManager.GridToWorld(0, 0), boardManager.GridToWorld(1, 0));
+        }
 
         private void HandleItemPlaced(int x, int y, ItemData data)
         {
             MergeItem definition = itemRegistry.GetItem(data.chainId, data.tier);
             if (definition == null) return;
 
-            ItemView view = itemViewPool.Spawn(definition, boardManager.GridToWorld(x, y));
+            ItemView view = itemViewPool.Spawn(definition, boardManager.GridToWorld(x, y), cellWorldSize * itemFillFactor);
             activeViews[(x, y)] = view;
         }
 
