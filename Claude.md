@@ -1,39 +1,94 @@
 # Alchemia
 
-Hybrid casual Merge-2 mobile game (iOS/Android). Potion/craft workshop theme.
+Casual Merge-2 mobile game (iOS/Android) in the Merge Mansion / Travel Town mould. Potion-shop theme: merge ingredients, serve customers, upgrade the shop.
 Unity 6 (6000.0.23f1), URP. Portfolio project aimed at Homa/Lion-style studios.
 
 ## Working style (important)
 
 - One system at a time. Finish, test, commit, then move on.
 - Explain new concepts briefly (the dev is a senior Unity developer but new to editor scripting).
-- Conventional commits (`feat:`, `chore:`, `polish:`, `fix:`). Flag natural commit points.
+- Conventional commits (`feat:`, `chore:`, `polish:`, `fix:`, `docs:`). Flag natural commit points.
 - Ask before assuming. If a file's real shape isn't known, read it first. Do not guess member names.
 - Keep dependency direction clean: features depend on Board/Meta; Board/Meta never depend on features.
 - Prefer editor tooling over hand-authoring repetitive data/scene setup.
+- Unity MCP (MCP for Unity, local HTTP server) is installed. When the editor is open and the server is running, apply scene/component changes through it and verify in Play mode (screenshots go to `Temp/MCPScreenshots/`, git-ignored). Do not hand-edit `.unity`/`.prefab` YAML while the editor has them open.
+
+## Portfolio goal (drives scope)
+
+A highly polished 15-20 minute vertical slice, not content volume. What it must demonstrate:
+1. A tight, juicy core loop with a clear first session (FTUE).
+2. A meta layer that obviously drives retention (shop upgrades).
+3. Economy and monetization literacy: sources/sinks, energy, rewarded-ad placements designed in (stubbed behind interfaces, no real SDKs).
+4. Production thinking: balance in config ScriptableObjects, analytics events, clean architecture, mobile performance.
+
+Polish the core loop first (Phase 1) before building the meta (Phase 2).
+
+## Core loop
+
+```
+ Generator (costs energy) --> items on board --> merge up chains
+        ^                                              |
+  energy regen                                         v
+  + upgrades        Customers at the counter want 1-3 items
+        |                                              |
+        +---- Shop upgrades <-- coins (+XP) <-- deliver order
+```
 
 ## Locked design decisions
 
+**Board and items**
 - Grid: 7x9. Items are identified by `(chainId, tier)`. **Tiers are 1-indexed.**
-- Hybrid generator economy. Two-resource economy planned: coins + capped regenerating energy (only energy exists so far, as a stub).
+- **Persistent board**: one ongoing board saved between sessions (no levels / win screens).
 - Generators are **off-board** (a dock at the bottom of the screen), never on the grid, never mergeable.
-- Orders: small queue (3), procedural, tap-to-fulfill (NOT drag). Fulfilling removes a matching item from the board and rewards energy.
 - Board-full on generate = fail the whole generation (all-or-nothing). No queueing.
+- Board clog relief: **sell items for coins** (select item -> info bar -> sell; higher tiers sell for more). No free trash.
+- No automatic cash-in at max tier. Max-tier items are used by big orders or sold. `OnMaxTierReached` is a hook for celebration feedback only.
+
+**Economy**
+- Currencies: **coins** (soft currency, spent on shop upgrades) and **energy** (capped, regenerating, spent on generator taps). Plus **XP / player level** (level-ups grant rewards such as energy refills and unlocks).
+- Energy regenerates in real time, **including offline** (timestamp-based catch-up). Starting values (config, tunable): cap 100, +1 every 120 s, generator tap costs 1.
+- All economy numbers live in config ScriptableObjects, never hard-coded.
+
+**Customers and orders**
+- Orders are **customers** at a counter: small queue (3 visible), procedural, **tap-to-deliver** (NOT drag).
+- A customer asks for **1-3 items** (most ask for 1). Delivering removes the matching items from the board.
+- Delivering pays **coins + XP**, scaled by the tiers requested. Orders scale with player level.
+- No customer patience timers (casual, no stress).
+
+**Meta (Phase 2)**
+- Coins buy **shop upgrades**: generator upgrades, more customer slots, energy cap, new chains, shop decorations.
+- Stretch: a cauldron station that combines items from different chains into recipes.
+
+## Roadmap
+
+Done: 1 setup, 2 GameManager, 3 BoardManager grid, 4 MergeItem + ItemRegistry, 5 ItemView, 6 drag/drop input, 7 merge detection, 8 generator system, 9 OrderManager. Also: 4 chains, authoring tools, procedural placeholder icons (per-chain silhouette + tier numeral), board background, camera fit, HUD with safe area, Unity MCP.
+
+**Phase 1: core loop**
+- **10 Economy foundation**: split `MetaManager` into `EnergySystem` (cap, regen, offline catch-up), `CurrencyWallet` (coins), `PlayerLevel` (XP, level-up rewards); `EconomyConfig` ScriptableObject; HUD coins, energy + regen countdown, XP bar.
+- **11 Customer orders**: 1-3 item orders, customer portrait/name, coin + XP payout, per-item "on board" checkmarks, deliver button, level-scaled generation.
+- **12 Item selection + selling**: tap an item -> info bar (name, tier, chain preview) -> sell for coins.
+- **13 Save system**: JSON; board, customers/orders, energy timestamp, coins, XP/level, generator cooldowns (as remaining seconds).
+- **14 Feel and juice**: merge animations, valid-target highlight while dragging, coin fly-to-counter, customer reactions, fail feedback (no energy / board full / cooldown), haptics, audio.
+- **15 FTUE**: guided first two minutes (generate, merge, serve the first customer).
+
+**Phase 2: meta and production**
+- **16 Shop upgrades** (coin sink, see Meta above).
+- **17 Monetization + analytics stubs**: `IAdService` (rewarded: energy refill, cooldown skip, double reward), `IAnalytics` events (`merge`, `order_delivered`, `energy_depleted`, ...).
+- **18 Balance pass**: difficulty/economy curves in config; cauldron stretch goal.
 
 ## Project structure and namespaces
 
 ```
 Assets/
+  Editor/       Alchemia.Data.Editor   MergeChainGeneratorWIndow (sic), ItemRegistryEditor, PlaceholderSpriteGenerator
   Scripts/
     Board/      Alchemia.Board      BoardManager, BoardView, Cell (+ItemData), ItemView, ItemViewPool, CameraBoardFitter
-      Editor/   Alchemia.Board.Editor   BoardBackgroundGeneratorWindow
-    Core/       GameManager, MetaManager (file lives in Core/ but is referenced via `using Alchemia.Systems`; verify namespace in file)
+    Core/       Alchemia.Core       GameManager
+                Alchemia.Systems    MetaManager (file lives in Core/ but its namespace is Alchemia.Systems)
     Data/       Alchemia.Data       ItemRegistry, MergeItem, GeneratorData, OrderGenerationConfig
-      Editor/   Alchemia.Data.Editor    MergeChainGeneratorWindow, ItemRegistryEditor, PlaceholderSpriteGenerator, IconGenerator
     Generator/  Alchemia.Generator  GeneratorManager, GeneratorSlot
     Order/      Alchemia.Order      Order, OrderManager, OrderSlotView, OrderDockController
     Systems/    Alchemia.Systems    BoardInputHandler, InputReader, EnergyDisplayView, SafeAreaFitter
-      Editor/   Alchemia.Systems.Editor   HudGeneratorWindow
   ScriptableObjects/   GeneratorData, ItemRegistry, OrderGenerationConfig, plus Potions/ Herbs/ Bottles/ Crystals/ (MergeItem assets)
   Sprites/             Board/, UI/, and one folder per chain (mirrors the ScriptableObjects chain folder name)
 ```
@@ -49,10 +104,10 @@ Chains so far: potion (5 tiers), herb (4), bottle (4), crystal (3).
 - Mutation: `PlaceItem`, `RemoveItem`, `MoveItem` (swaps if target occupied), `TryMerge`
 - Queries: `TryGetFirstEmptyCell`, `TryGetEmptyCells(count, out list)`, `TryFindItemOfType(chainId, tier, out x, out y)`
 - Events: `OnItemPlaced`, `OnItemRemoved`, `OnItemMoved`, `OnItemsMerged`
-- `TryMerge` resolves the next tier via `ItemRegistry.GetItem` + `GetNextTier`. A `null` next tier calls `OnMaxTierReached` (currently an empty stub reserved for order-sink / cash-in logic).
+- `TryMerge` resolves the next tier via `ItemRegistry.GetItem` + `GetNextTier`. A `null` next tier calls `OnMaxTierReached` (empty; reserved for celebration feedback, see Locked decisions).
 - `cellSize` and `origin` are private. Derive spacing with `Vector3.Distance(GridToWorld(0,0), GridToWorld(1,0))` rather than adding getters.
 
-**Views**: `BoardView` listens to board events and spawns/despawns `ItemView` via `ItemViewPool`. Item scale is derived from cell size at spawn (`itemFillFactor`, default 0.85), never baked into the prefab.
+**Views**: `BoardView` listens to board events and spawns/despawns `ItemView` via `ItemViewPool`. Item scale is derived from cell size at spawn (`itemFillFactor`, default 0.85), never baked into the prefab. `ItemView` prefab `SpriteRenderer` uses sorting order 1 so items draw above the board background (order 0); only the `Default` sorting layer exists.
 
 **Input**: `BoardInputHandler` handles drag/drop only. Empty cell -> `MoveItem`; occupied -> `TryMerge`; else snap back via `ResyncView`. It has no knowledge of generators or orders.
 
@@ -65,43 +120,36 @@ Chains so far: potion (5 tiers), herb (4), bottle (4), crystal (3).
 - `GenerateFailReason { OnCooldown, NoEnergy, BoardFull }` lives in `Alchemia.Generator`.
 - Cost is flat per activation, not per tile. `generatorId` is kept deliberately (save-friendly key, future multiple generators).
 
-**Orders** (`OrderManager`): `Order` is a plain runtime object, not an asset. `OrderGenerationConfig` (chain pool, tier range, `rewardPerTier`) drives procedural generation. `TryFulfillOrder(orderId)` finds a matching board item, removes it, adds energy, replaces the order. Events: `OnOrderCreated`, `OnOrderFulfilled`, `OnFulfillFailed`. `OrderDockController` binds orders to `OrderSlotView`s and resolves sprites through `ItemRegistry`.
+**Orders** (`OrderManager`): `Order` is a plain runtime object, not an asset. `OrderGenerationConfig` (chain pool, tier range, `rewardPerTier`) drives procedural generation. `TryFulfillOrder(orderId)` finds a matching board item, removes it, adds energy, replaces the order. Events: `OnOrderCreated`, `OnOrderFulfilled`, `OnFulfillFailed`. `OrderDockController` binds orders to `OrderSlotView`s and resolves sprites through `ItemRegistry`. (Step 11 reworks this into multi-item customer orders paying coins + XP.)
 
-**Meta** (`MetaManager`): STUB. Energy only: `Energy`, `HasEnergy`, `TrySpendEnergy`, `AddEnergy`, `OnEnergyChanged`.
+**Meta** (`MetaManager`): STUB. Energy only: `Energy`, `HasEnergy`, `TrySpendEnergy`, `AddEnergy`, `OnEnergyChanged`. Step 10 replaces it with `EnergySystem` / `CurrencyWallet` / `PlayerLevel`.
 
-## Editor tooling (Alchemia menu)
+**GameManager** (`Alchemia.Core`): singleton with `GameState { Menu, Playing }`. Detaches itself to the scene root in `Awake` before `DontDestroyOnLoad`, so it can stay grouped under `Managers` in the scene.
 
-- **Merge Chain Generator**: bulk-creates `MergeItem` assets from chainId + name prefix + tier names. Uses `SerializedObject` because fields are private `[SerializeField]`.
+## Editor tooling
+
+- **Alchemia > Merge Chain Generator**: bulk-creates `MergeItem` assets from chainId + name prefix + tier names. Uses `SerializedObject` because fields are private `[SerializeField]`.
 - **ItemRegistry inspector buttons**: Auto-Populate From Project (rebuilds the items list from all `MergeItem` assets), Generate Missing Placeholder Sprites (non-destructive: skips items that already have a sprite), Regenerate Placeholder Sprites (overwrites only sprites whose importer `userData` is `alchemia-placeholder`; writes into the same PNG so GUIDs/references survive). Placeholder style: one silhouette + color per chain (potion purple flask, herb green leaf, bottle blue bottle, crystal amber gem; unknown chains get a hashed color + circle) with the tier as a large numeral.
-- **Generate Board Background**: checkerboard sprite sized from `GridToWorld`. Needs a `Background` Sorting Layer (above Default) created manually once.
-- **Generate HUD Scaffold**: builds the whole Canvas (energy top, order dock top row, generator bottom). It creates fresh objects each run, so delete EnergyDisplay / OrderDockRow / GeneratorSlot under `HUD Canvas` before rerunning.
+- The board background sprite (`Sprites/Board/BoardBackground.png`) and the HUD were built by tools that are **not in the repo** (no Board Background or HUD Scaffold generator exists). Treat both as hand-maintained assets/scene objects until a tool is rebuilt.
 
 Editor scripts must stay inside `Editor` folders. Paths passed to `AssetDatabase` need forward slashes (`.Replace('\\', '/')`).
 
 ## Camera
 
 `CameraBoardFitter` (runtime, `[ExecuteAlways]`) bisects camera distance along its existing forward vector so the board fits with uniform `viewportPadding` (0.08, intentionally kept uniform). Camera tilt is intentionally left as-is for now; the row-to-row horizontal shift is perspective parallax, decision deferred.
-Post-processing is OFF on Main Camera: the URP template `Global Volume` (Neutral tonemapping, bloom, vignette) desaturated sprites while the overlay HUD stayed vivid. The volume is kept for Step 15 polish.
+Post-processing is OFF on Main Camera: the URP template `Global Volume` (Neutral tonemapping, bloom, vignette) desaturated sprites while the overlay HUD stayed vivid. The volume is kept for Step 14 polish.
 
 ## HUD
 
 `HUD Canvas` (Screen Space Overlay, 1080x1920 reference, match 0.5) -> `SafeArea` (`SafeAreaFitter` anchors it to `Screen.safeArea`) -> `TopPanel` (energy + order dock) and `GeneratorSlot`. New HUD panels go under `SafeArea`, not directly under the canvas.
 
-## Build order and status
-
-1 setup, 2 GameManager, 3 BoardManager grid, 4 MergeItem + ItemRegistry, 5 ItemView, 6 drag/drop input, 7 merge detection, 8 Generator system, 9 OrderManager: **DONE**
-Also done: more chains (herb, bottle, crystal), authoring tools, placeholder sprites, board background, camera fit, HUD (energy, orders with item sprites and energy-icon rewards, generator showing its output sprite).
-
-**Next: 10 coins + energy system**, then 11 MetaManager + RoomConfig (3-4 rooms), 12 SaveManager (JSON; board, orders, cooldowns, currency, room progress), 13 UI screens (MenuScreen, HUD, RoomView), 14 DifficultyConfig curves, 15 Audio/FX/polish.
-
 ## Known TODOs and gotchas
 
-- `MetaManager` is a stub. Step 10 expands it (coins, regen, cap, persistence). Watch for it accreting responsibilities across steps 10 and 11.
-- `OnMaxTierReached` in `BoardManager` is empty. Natural consumer: coin cash-in at max tier (Step 10).
+- Current code still reflects the old design in places (orders pay energy, single-item orders). Those are reworked in Steps 10-11; don't patch them piecemeal before then.
+- `MetaManager` must not grow: Step 10 splits it rather than extending it.
 - `BoardManager` has an unused `using Alchemia.Generator;`. Remove it to keep Board independent of Generator.
-- `OrderManager.maxActiveOrders` (private, default 3) must match the order slot count in the HUD scaffold.
+- `OrderManager.maxActiveOrders` (private, default 3) must match the number of `OrderSlotView`s under the order dock.
 - `GeneratorManager` cooldown is `Time.time` based. Save/load should store remaining seconds, not absolute time.
-- `OnMergeRejected` and fail feedback (cooldown / no energy / board full / order mismatch) are console logs only. Real feedback belongs to Step 15.
-- Item sprites sort via Sorting Layers. If sprites render behind the board background, check the `SpriteRenderer` sorting layer / order.
-- Remaining `#if UNITY_EDITOR` debug code: event-logging `OnEnable` hooks in GeneratorManager/OrderManager and `DebugSpawnItemForFirstOrder`. Keep until real failure feedback exists. Other debug spawners/context menus are safe to remove.
+- Fail feedback (merge rejected / cooldown / no energy / board full / order mismatch) is silent or console-only. Real feedback belongs to Step 14.
+- The editor-only debug helpers were removed; there is currently no in-editor way to spawn test items except via MCP `execute_code` in Play mode.
 - Real art is not decided yet (placeholders are procedural). Sprites are swappable via `MergeItem.sprite` with no code changes.
