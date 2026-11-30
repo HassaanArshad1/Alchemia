@@ -236,23 +236,5 @@ namespace Alchemia.Board
                 }
             }
         }
-
-#if UNITY_EDITOR
-        
-        [ContextMenu("DEBUG: Spawn Two Mergeable Items")]
-        private void DebugSpawnPair()
-        {
-            ItemData brew = new ItemData("potion", 1);   // match your chainId + tier-0
-            ItemData simplePotion = new ItemData("potion", 2);
-            ItemData enhancedPotion = new ItemData("potion", 3);
-            ItemData elixor = new ItemData("potion", 5);
-            PlaceItem(0, 0, brew);
-            PlaceItem(1, 0, brew);
-            PlaceItem(0, 1, simplePotion);
-            PlaceItem(1, 1, enhancedPotion);
-            PlaceItem(0, 2, elixor);
-            PlaceItem(1, 2, elixor);
-        }
-#endif
     }
 }

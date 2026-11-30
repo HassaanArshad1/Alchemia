@@ -68,49 +68,5 @@ namespace Alchemia.Order
 
             return true;
         }
-        
-#if UNITY_EDITOR
-        private void OnEnable()
-        {
-            OnOrderCreated += order =>
-                Debug.Log($"[Order] created #{order.OrderId}: {order.ChainId} T{order.Tier} -> +{order.RewardEnergy} energy");
-            OnOrderFulfilled += order =>
-                Debug.Log($"[Order] fulfilled #{order.OrderId} | energy now: {metaManager.Energy}");
-            OnFulfillFailed += order =>
-                Debug.Log($"[Order] fulfill FAILED #{order.OrderId}: no {order.ChainId} T{order.Tier} on board");
-        }
-
-        [ContextMenu("DEBUG: Log Active Orders")]
-        private void DebugLogActiveOrders()
-        {
-            if (_activeOrders.Count == 0) { Debug.Log("[Order] no active orders"); return; }
-            foreach (var o in _activeOrders)
-                Debug.Log($"  #{o.OrderId}: {o.ChainId} T{o.Tier} -> +{o.RewardEnergy}");
-        }
-
-        [ContextMenu("DEBUG: Try Fulfill First Order")]
-        private void DebugFulfillFirstOrder()
-        {
-            if (_activeOrders.Count == 0) { Debug.Log("[Order] no active orders"); return; }
-            TryFulfillOrder(_activeOrders[0].OrderId);
-        }
-
-        [ContextMenu("DEBUG: Spawn Item Matching First Order")]
-        private void DebugSpawnItemForFirstOrder()
-        {
-            if (_activeOrders.Count == 0) { Debug.Log("[Order] no active orders"); return; }
-            Order order = _activeOrders[0];
-
-            if (!boardManager.TryGetFirstEmptyCell(out int x, out int y))
-            {
-                Debug.Log("[Order] board full, can't spawn test item");
-                return;
-            }
-
-            boardManager.PlaceItem(x, y, new ItemData(order.ChainId, order.Tier));
-            Debug.Log($"[Order] spawned {order.ChainId} T{order.Tier} at ({x},{y}) for order #{order.OrderId}");
-        }
-#endif
-        
     }
 }

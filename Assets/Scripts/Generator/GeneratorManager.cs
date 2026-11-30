@@ -85,17 +85,5 @@ namespace Alchemia.Generator
             OnGenerationComplete?.Invoke(cellsToFill.Count);
             return true;
         }
-        
-        
-#if UNITY_EDITOR
-        [SerializeField] private GeneratorData debugGenerator;
-
-        [ContextMenu("DEBUG: Try Generate")]
-        private void DebugTryGenerate()
-        {
-            bool ok = TryGenerate(debugGenerator);
-            Debug.Log($"[Generator] TryGenerate -> {ok} | energy left: {metaManager.Energy}");
-        }
-#endif
     }
 }
