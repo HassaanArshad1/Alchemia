@@ -41,6 +41,7 @@ Polish the core loop first (Phase 1) before building the meta (Phase 2).
 - **Persistent board**: one ongoing board saved between sessions (no levels / win screens).
 - Generators are **off-board** (a dock at the bottom of the screen), never on the grid, never mergeable.
 - Board-full on generate = fail the whole generation (all-or-nothing). No queueing.
+- Dropping an item on a non-mergeable item **swaps** them (Merge Mansion style).
 - Board clog relief: **sell items for coins** (select item -> info bar -> sell; higher tiers sell for more). No free trash.
 - No automatic cash-in at max tier. Max-tier items are used by big orders or sold. `BoardManager.OnMaxTierCreated` is a hook for celebration feedback only.
 
@@ -110,7 +111,7 @@ Chains so far: potion (5 tiers), herb (4), bottle (4), crystal (3).
 
 **Views**: `BoardView` listens to board events and spawns/despawns `ItemView` via `ItemViewPool`. Item scale is derived from cell size at spawn (`itemFillFactor`, default 0.85), never baked into the prefab. `ItemView` prefab `SpriteRenderer` uses sorting order 1 so items draw above the board background (order 0); only the `Default` sorting layer exists.
 
-**Input**: `BoardInputHandler` handles drag/drop only. Empty cell -> `MoveItem`; occupied -> `TryMerge`; else snap back via `ResyncView`. It has no knowledge of generators or orders.
+**Input**: `BoardInputHandler` handles drag/drop only. Empty cell -> `MoveItem`; occupied -> `TryMerge`, and if that fails (different item, or both max tier) -> `MoveItem`, which swaps the two. Off-board or same-cell drops snap back via `ResyncView`. It has no knowledge of generators or orders.
 
 **Generator** (`GeneratorManager.TryGenerate(GeneratorData)`), gate order is cheapest-fail-first:
 1. cooldown (`Dictionary<generatorId, readyAtTime>` against `Time.time`)
@@ -125,7 +126,7 @@ Chains so far: potion (5 tiers), herb (4), bottle (4), crystal (3).
 
 **Meta** (`MetaManager`): STUB. Energy only: `Energy`, `HasEnergy`, `TrySpendEnergy`, `AddEnergy`, `OnEnergyChanged`. Step 10 replaces it with `EnergySystem` / `CurrencyWallet` / `PlayerLevel`.
 
-**GameManager** (`Alchemia.Core`): singleton with `GameState { Menu, Playing }`. Detaches itself to the scene root in `Awake` before `DontDestroyOnLoad`, so it can stay grouped under `Managers` in the scene.
+**GameManager** (`Alchemia.Core`): singleton with `GameState { Menu, Playing }`, starting in `Playing` (the game boots straight into the board; `Menu` is reserved for a future splash/loading screen). Nothing subscribes to `OnStateChanged` yet. Detaches itself to the scene root in `Awake` before `DontDestroyOnLoad`, so it can stay grouped under `Managers` in the scene.
 
 ## Editor tooling
 
