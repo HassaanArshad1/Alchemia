@@ -32,7 +32,7 @@ Assets/
       Editor/   Alchemia.Data.Editor    MergeChainGeneratorWindow, ItemRegistryEditor, PlaceholderSpriteGenerator, IconGenerator
     Generator/  Alchemia.Generator  GeneratorManager, GeneratorSlot
     Order/      Alchemia.Order      Order, OrderManager, OrderSlotView, OrderDockController
-    Systems/    Alchemia.Systems    BoardInputHandler, InputReader, EnergyDisplayView
+    Systems/    Alchemia.Systems    BoardInputHandler, InputReader, EnergyDisplayView, SafeAreaFitter
       Editor/   Alchemia.Systems.Editor   HudGeneratorWindow
   ScriptableObjects/   GeneratorData, ItemRegistry, OrderGenerationConfig, plus Potions/ Herbs/ Bottles/ Crystals/ (MergeItem assets)
   Sprites/             Board/, UI/, and one folder per chain (mirrors the ScriptableObjects chain folder name)
@@ -72,7 +72,7 @@ Chains so far: potion (5 tiers), herb (4), bottle (4), crystal (3).
 ## Editor tooling (Alchemia menu)
 
 - **Merge Chain Generator**: bulk-creates `MergeItem` assets from chainId + name prefix + tier names. Uses `SerializedObject` because fields are private `[SerializeField]`.
-- **ItemRegistry inspector buttons**: Auto-Populate From Project (rebuilds the items list from all `MergeItem` assets), Generate Missing Placeholder Sprites (chain-colored circle + tier pips, non-destructive: skips items that already have a sprite).
+- **ItemRegistry inspector buttons**: Auto-Populate From Project (rebuilds the items list from all `MergeItem` assets), Generate Missing Placeholder Sprites (non-destructive: skips items that already have a sprite), Regenerate Placeholder Sprites (overwrites only sprites whose importer `userData` is `alchemia-placeholder`; writes into the same PNG so GUIDs/references survive). Placeholder style: one silhouette + color per chain (potion purple flask, herb green leaf, bottle blue bottle, crystal amber gem; unknown chains get a hashed color + circle) with the tier as a large numeral.
 - **Generate Board Background**: checkerboard sprite sized from `GridToWorld`. Needs a `Background` Sorting Layer (above Default) created manually once.
 - **Generate HUD Scaffold**: builds the whole Canvas (energy top, order dock top row, generator bottom). It creates fresh objects each run, so delete EnergyDisplay / OrderDockRow / GeneratorSlot under `HUD Canvas` before rerunning.
 
@@ -81,6 +81,11 @@ Editor scripts must stay inside `Editor` folders. Paths passed to `AssetDatabase
 ## Camera
 
 `CameraBoardFitter` (runtime, `[ExecuteAlways]`) bisects camera distance along its existing forward vector so the board fits with uniform `viewportPadding` (0.08, intentionally kept uniform). Camera tilt is intentionally left as-is for now; the row-to-row horizontal shift is perspective parallax, decision deferred.
+Post-processing is OFF on Main Camera: the URP template `Global Volume` (Neutral tonemapping, bloom, vignette) desaturated sprites while the overlay HUD stayed vivid. The volume is kept for Step 15 polish.
+
+## HUD
+
+`HUD Canvas` (Screen Space Overlay, 1080x1920 reference, match 0.5) -> `SafeArea` (`SafeAreaFitter` anchors it to `Screen.safeArea`) -> `TopPanel` (energy + order dock) and `GeneratorSlot`. New HUD panels go under `SafeArea`, not directly under the canvas.
 
 ## Build order and status
 
