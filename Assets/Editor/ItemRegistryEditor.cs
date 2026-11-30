@@ -19,7 +19,16 @@ namespace Alchemia.Data.Editor
             
             GUILayout.Space(5);
             if (GUILayout.Button("Generate Missing Placeholder Sprites"))
-                GeneratePlaceholderSprites();
+                GeneratePlaceholderSprites(regeneratePlaceholders: false);
+
+            if (GUILayout.Button("Regenerate Placeholder Sprites"))
+            {
+                if (EditorUtility.DisplayDialog("Regenerate placeholders",
+                        "Overwrite every generated placeholder sprite with the current style?\n\n" +
+                        "Only sprites created by the placeholder generator are touched. Real art is skipped.",
+                        "Regenerate", "Cancel"))
+                    GeneratePlaceholderSprites(regeneratePlaceholders: true);
+            }
         }
 
         private void PopulateFromProject()
@@ -47,7 +56,10 @@ namespace Alchemia.Data.Editor
             Debug.Log($"ItemRegistry: auto-populated with {found.Count} MergeItem assets.");
         }
         
-        private void GeneratePlaceholderSprites()
+        // regeneratePlaceholders = false: only fill items with no sprite (non-destructive).
+        // regeneratePlaceholders = true: also overwrite sprites the generator made earlier,
+        // writing into the same PNG so the asset GUID (and every reference to it) is preserved.
+        private void GeneratePlaceholderSprites(bool regeneratePlaceholders)
         {
             ItemRegistry registry = (ItemRegistry)target;
             SerializedObject registrySO = new SerializedObject(registry);
@@ -57,7 +69,19 @@ namespace Alchemia.Data.Editor
             for (int i = 0; i < itemsProp.arraySize; i++)
             {
                 MergeItem item = itemsProp.GetArrayElementAtIndex(i).objectReferenceValue as MergeItem;
-                if (item == null || item.Sprite != null) continue;
+                if (item == null) continue;
+
+                bool hasSprite = item.Sprite != null;
+                bool canOverwrite = regeneratePlaceholders && PlaceholderSpriteGenerator.IsPlaceholder(item.Sprite);
+                if (hasSprite && !canOverwrite) continue;
+
+                if (canOverwrite)
+                {
+                    PlaceholderSpriteGenerator.CreateSprite(item.ChainId, item.Tier,
+                        AssetDatabase.GetAssetPath(item.Sprite).Replace('\\', '/'));
+                    generated++;
+                    continue;
+                }
 
                 string soPath = AssetDatabase.GetAssetPath(item).Replace('\\', '/');
                 string soFolder = Path.GetDirectoryName(soPath).Replace('\\', '/');
