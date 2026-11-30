@@ -94,10 +94,10 @@ namespace Alchemia.Systems
             {
                 boardManager.MoveItem(dragFromX, dragFromY, dropX, dropY);
             }
-            else
+            else if (!boardManager.TryMerge(dragFromX, dragFromY, dropX, dropY))
             {
-                bool merged = boardManager.TryMerge(dragFromX, dragFromY, dropX, dropY);
-                if (!merged) SnapBack(dragFromX, dragFromY);
+                // Not mergeable (different item, or both max tier): swap places.
+                boardManager.MoveItem(dragFromX, dragFromY, dropX, dropY);
             }
         }
 
