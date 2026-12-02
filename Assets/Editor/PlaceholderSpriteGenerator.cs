@@ -54,7 +54,41 @@ namespace Alchemia.Data.Editor
             }
 
             DrawNumber(pixels, tier, LabelCenter(shape));
+            return SaveAsSprite(pixels, savePath);
+        }
 
+        /// <summary>Gold coin for the HUD: rim, inner ring, top-left highlight.</summary>
+        public static Sprite CreateCoinIcon(string savePath)
+        {
+            Color gold = Color.HSVToRGB(45f / 360f, 0.75f, 0.98f);
+            Color rim = Color.Lerp(gold, Color.black, 0.45f);
+            Color ring = Color.Lerp(gold, Color.black, 0.25f);
+
+            var pixels = new Color[TextureSize * TextureSize];
+            for (int py = 0; py < TextureSize; py++)
+            for (int px = 0; px < TextureSize; px++)
+            {
+                Vector2 p = new Vector2(px + 0.5f - TextureSize / 2f, py + 0.5f - TextureSize / 2f);
+                float d = Circle(p, Vector2.zero, 0.44f * S);
+                float coverage = Mathf.Clamp01(0.5f - d);
+                float inside = Mathf.Clamp01(0.5f - (d + OutlineWidth));
+
+                // Thin engraved ring at ~70% radius.
+                float ringDist = Mathf.Abs(Circle(p, Vector2.zero, 0.3f * S));
+                float ringAmount = Mathf.Clamp01(2.5f - ringDist);
+
+                Color body = Color.Lerp(gold, Color.white, Mathf.Clamp01((p.y - p.x) / TextureSize) * 0.35f);
+                body = Color.Lerp(body, ring, ringAmount);
+                Color c = Color.Lerp(rim, body, inside);
+                c.a = coverage;
+                pixels[py * TextureSize + px] = c;
+            }
+
+            return SaveAsSprite(pixels, savePath);
+        }
+
+        private static Sprite SaveAsSprite(Color[] pixels, string savePath)
+        {
             var tex = new Texture2D(TextureSize, TextureSize, TextureFormat.RGBA32, false);
             tex.SetPixels(pixels);
             tex.Apply();
