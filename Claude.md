@@ -47,7 +47,8 @@ Polish the core loop first (Phase 1) before building the meta (Phase 2).
 
 **Economy**
 - Currencies: **coins** (soft currency, spent on shop upgrades) and **energy** (capped, regenerating, spent on generator taps). Plus **XP / player level** (level-ups grant rewards such as energy refills and unlocks).
-- Energy regenerates in real time, **including offline** (timestamp-based catch-up). Starting values (config, tunable): cap 100, +1 every 120 s, generator tap costs 1.
+- Energy regenerates in real time, **including offline** (timestamp-based catch-up). The **regen cap (50)** only limits timed regen; rewards (level-ups, later ads/upgrades) may push energy above it and the excess is kept. Starting values (`EconomyConfig`, tunable): cap 50, +1 every 120 s, start 50, generator tap costs 1 (`GeneratorData.energyCost`).
+- Player level: XP to next level = 20 * L^1.5 (20, 57, 104, 160, ...). Level-up refills energy to the regen cap (never lowers it) and pays 5 * newLevel coins.
 - All economy numbers live in config ScriptableObjects, never hard-coded.
 
 **Customers and orders**
@@ -62,10 +63,10 @@ Polish the core loop first (Phase 1) before building the meta (Phase 2).
 
 ## Roadmap
 
-Done: 1 setup, 2 GameManager, 3 BoardManager grid, 4 MergeItem + ItemRegistry, 5 ItemView, 6 drag/drop input, 7 merge detection, 8 generator system, 9 OrderManager. Also: 4 chains, authoring tools, procedural placeholder icons (per-chain silhouette + tier numeral), board background, camera fit, HUD with safe area, Unity MCP.
+Done: 1 setup, 2 GameManager, 3 BoardManager grid, 4 MergeItem + ItemRegistry, 5 ItemView, 6 drag/drop input, 7 merge detection, 8 generator system, 9 OrderManager, **10 economy foundation**. Also: 4 chains, authoring tools, procedural placeholder icons (per-chain silhouette + tier numeral), board background, camera fit, HUD with safe area, Unity MCP.
 
 **Phase 1: core loop**
-- **10 Economy foundation**: split `MetaManager` into `EnergySystem` (cap, regen, offline catch-up), `CurrencyWallet` (coins), `PlayerLevel` (XP, level-up rewards); `EconomyConfig` ScriptableObject; HUD coins, energy + regen countdown, XP bar.
+- ~~10 Economy foundation~~ DONE: `EnergySystem`, `CurrencyWallet`, `PlayerLevel`, `EconomyConfig`, `GameClock`, HUD top bar. Nothing awards coins/XP yet; Step 11 wires orders to them.
 - **11 Customer orders**: 1-3 item orders, customer portrait/name, coin + XP payout, per-item "on board" checkmarks, deliver button, level-scaled generation.
 - **12 Item selection + selling**: tap an item -> info bar (name, tier, chain preview) -> sell for coins.
 - **13 Save system**: JSON; board, customers/orders, energy timestamp, coins, XP/level, generator cooldowns (as remaining seconds).
@@ -81,16 +82,16 @@ Done: 1 setup, 2 GameManager, 3 BoardManager grid, 4 MergeItem + ItemRegistry, 5
 
 ```
 Assets/
-  Editor/       Alchemia.Data.Editor   MergeChainGeneratorWIndow (sic), ItemRegistryEditor, PlaceholderSpriteGenerator
+  Editor/       Alchemia.Data.Editor   MergeChainGeneratorWIndow (sic), ItemRegistryEditor, PlaceholderSpriteGenerator, HudTopBarBuilder
   Scripts/
     Board/      Alchemia.Board      BoardManager, BoardView, Cell (+ItemData), ItemView, ItemViewPool, CameraBoardFitter
-    Core/       Alchemia.Core       GameManager
-                Alchemia.Systems    MetaManager (file lives in Core/ but its namespace is Alchemia.Systems)
-    Data/       Alchemia.Data       ItemRegistry, MergeItem, GeneratorData, OrderGenerationConfig
+    Core/       Alchemia.Core       GameManager, GameClock
+    Data/       Alchemia.Data       ItemRegistry, MergeItem, GeneratorData, OrderGenerationConfig, EconomyConfig
     Generator/  Alchemia.Generator  GeneratorManager, GeneratorSlot
+    Meta/       Alchemia.Meta       EnergySystem, CurrencyWallet (+CurrencyType), PlayerLevel
     Order/      Alchemia.Order      Order, OrderManager, OrderSlotView, OrderDockController
-    Systems/    Alchemia.Systems    BoardInputHandler, InputReader, EnergyDisplayView, SafeAreaFitter
-  ScriptableObjects/   GeneratorData, ItemRegistry, OrderGenerationConfig, plus Potions/ Herbs/ Bottles/ Crystals/ (MergeItem assets)
+    Systems/    Alchemia.Systems    BoardInputHandler, InputReader, EnergyDisplayView, CoinDisplayView, XpBarView, SafeAreaFitter
+  ScriptableObjects/   GeneratorData, ItemRegistry, OrderGenerationConfig, EconomyConfig, plus Potions/ Herbs/ Bottles/ Crystals/ (MergeItem assets)
   Sprites/             Board/, UI/, and one folder per chain (mirrors the ScriptableObjects chain folder name)
 ```
 
@@ -124,7 +125,12 @@ Chains so far: potion (5 tiers), herb (4), bottle (4), crystal (3).
 
 **Orders** (`OrderManager`): `Order` is a plain runtime object, not an asset. `OrderGenerationConfig` (chain pool, tier range, `rewardPerTier`) drives procedural generation. `TryFulfillOrder(orderId)` finds a matching board item, removes it, adds energy, replaces the order. Events: `OnOrderCreated`, `OnOrderFulfilled`, `OnFulfillFailed`. `OrderDockController` binds orders to `OrderSlotView`s and resolves sprites through `ItemRegistry`. (Step 11 reworks this into multi-item customer orders paying coins + XP.)
 
-**Meta** (`MetaManager`): STUB. Energy only: `Energy`, `HasEnergy`, `TrySpendEnergy`, `AddEnergy`, `OnEnergyChanged`. Step 10 replaces it with `EnergySystem` / `CurrencyWallet` / `PlayerLevel`.
+**Meta** (`Alchemia.Meta`, all on the `Economy` object under `Managers`, configured by `EconomyConfig`):
+- `EnergySystem`: `Current`, `RegenCap`, `IsRegenFull`, `HasEnergy`, `TrySpend`, `Add` (rewards, may exceed cap), `RefillToCap`, `SecondsUntilNextPoint`, `OnEnergyChanged`. Regen is timestamp-based (`regenAnchor` in UTC unix seconds via `GameClock`), catches up in `Update` and on app resume; a backwards device clock restarts the interval and grants nothing.
+- `CurrencyWallet`: `Get/Add/TrySpend/CanAfford(CurrencyType, amount)`, `OnBalanceChanged`. Only `CurrencyType.Coins` exists.
+- `PlayerLevel`: `Level`, `Xp`, `XpToNextLevel`, `Progress01`, `AddXp` (handles multi-level grants), `OnXpChanged`, `OnLevelUp`; grants level-up rewards through `EnergySystem` and `CurrencyWallet`.
+- All three expose `CaptureState()` / `RestoreState()` (serializable structs) for the Step 13 save system.
+- `GameClock` (`Alchemia.Core`): `UtcNow`, `UnixSecondsNow`; editor/dev-only `DebugAdvance(seconds)` to test regen. Resets each play session.
 
 **GameManager** (`Alchemia.Core`): singleton with `GameState { Menu, Playing }`, starting in `Playing` (the game boots straight into the board; `Menu` is reserved for a future splash/loading screen). Nothing subscribes to `OnStateChanged` yet. Detaches itself to the scene root in `Awake` before `DontDestroyOnLoad`, so it can stay grouped under `Managers` in the scene.
 
@@ -132,7 +138,8 @@ Chains so far: potion (5 tiers), herb (4), bottle (4), crystal (3).
 
 - **Alchemia > Merge Chain Generator**: bulk-creates `MergeItem` assets from chainId + name prefix + tier names. Uses `SerializedObject` because fields are private `[SerializeField]`.
 - **ItemRegistry inspector buttons**: Auto-Populate From Project (rebuilds the items list from all `MergeItem` assets), Generate Missing Placeholder Sprites (non-destructive: skips items that already have a sprite), Regenerate Placeholder Sprites (overwrites only sprites whose importer `userData` is `alchemia-placeholder`; writes into the same PNG so GUIDs/references survive). Placeholder style: one silhouette + color per chain (potion purple flask, herb green leaf, bottle blue bottle, crystal amber gem; unknown chains get a hashed color + circle) with the tier as a large numeral.
-- The board background sprite (`Sprites/Board/BoardBackground.png`) and the HUD were built by tools that are **not in the repo** (no Board Background or HUD Scaffold generator exists). Treat both as hand-maintained assets/scene objects until a tool is rebuilt.
+- **Alchemia > HUD > Build Top Bar** (`HudTopBarBuilder`): rebuilds `TopBar` under `HUD Canvas/SafeArea/TopPanel` (level badge + XP bar left, energy + regen timer center, coins right) and wires it to the `Economy` components. Re-runnable (deletes the previous `TopBar` first), single undo step. Generates `Sprites/UI/CoinIcon.png` via `PlaceholderSpriteGenerator.CreateCoinIcon` if missing.
+- The board background sprite and the rest of the HUD (order dock, generator slot) were built by tools that are **not in the repo**. Treat them as hand-maintained until a tool is rebuilt.
 
 Editor scripts must stay inside `Editor` folders. Paths passed to `AssetDatabase` need forward slashes (`.Replace('\\', '/')`).
 
@@ -143,14 +150,15 @@ Post-processing is OFF on Main Camera: the URP template `Global Volume` (Neutral
 
 ## HUD
 
-`HUD Canvas` (Screen Space Overlay, 1080x1920 reference, match 0.5) -> `SafeArea` (`SafeAreaFitter` anchors it to `Screen.safeArea`) -> `TopPanel` (energy + order dock) and `GeneratorSlot`. New HUD panels go under `SafeArea`, not directly under the canvas.
+`HUD Canvas` (Screen Space Overlay, 1080x1920 reference, match 0.5) -> `SafeArea` (`SafeAreaFitter` anchors it to `Screen.safeArea`) -> `TopPanel` (`TopBar` from the builder tool + `OrderDockRow`) and `GeneratorSlot`. New HUD panels go under `SafeArea`, not directly under the canvas.
 
 ## Known TODOs and gotchas
 
-- Current code still reflects the old design in places (orders pay energy, single-item orders). Those are reworked in Steps 10-11; don't patch them piecemeal before then.
-- `MetaManager` must not grow: Step 10 splits it rather than extending it.
+- Orders still pay energy and ask for single items (old design). Step 11 reworks them to pay coins + XP; don't patch piecemeal before then.
+- Nothing awards coins or XP yet, so the coin counter and XP bar stay at their starting values in normal play.
 - `OrderManager.maxActiveOrders` (private, default 3) must match the number of `OrderSlotView`s under the order dock.
 - `GeneratorManager` cooldown is `Time.time` based. Save/load should store remaining seconds, not absolute time.
 - Fail feedback (merge rejected / cooldown / no energy / board full / order mismatch) is silent or console-only. Real feedback belongs to Step 14.
-- The editor-only debug helpers were removed; there is currently no in-editor way to spawn test items except via MCP `execute_code` in Play mode.
+- The editor-only debug helpers were removed; there is currently no in-editor way to spawn test items or grant coins/XP except via MCP `execute_code` in Play mode.
+- MCP Play-mode testing: Unity stalls entering Play mode while it is in the background (macOS App Nap). Bring the editor to the front (`open -a` the Unity.app) right before entering Play mode, and never call `EditorApplication.QueuePlayerLoopUpdate()` to force frames (it causes "PlayerLoop called recursively" errors).
 - Real art is not decided yet (placeholders are procedural). Sprites are swappable via `MergeItem.sprite` with no code changes.
