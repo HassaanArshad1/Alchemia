@@ -113,7 +113,12 @@ Chains so far: potion (5 tiers), herb (4), bottle (4), crystal (3).
 
 **Views**: `BoardView` listens to board events and spawns/despawns `ItemView` via `ItemViewPool`. Item scale is derived from cell size at spawn (`itemFillFactor`, default 0.85), never baked into the prefab. `ItemView` prefab `SpriteRenderer` uses sorting order 1 so items draw above the board background (order 0); only the `Default` sorting layer exists.
 
-**Input**: `BoardInputHandler` handles drag/drop only. Empty cell -> `MoveItem`; occupied -> `TryMerge`, and if that fails (different item, or both max tier) -> `MoveItem`, which swaps the two. Off-board or same-cell drops snap back via `ResyncView`. It has no knowledge of generators or orders.
+**Input**: `BoardInputHandler` handles drag/drop only, as a state machine `Idle -> Pressed -> Dragging`:
+- Pointer down on an item = `Pressed`. It becomes `Dragging` only after moving `dragThresholdPixels` (10); the dragged `ItemView` gets `SetDragging(true)` (+100 sorting order, reset on drop and whenever a view returns to the pool).
+- Release while `Pressed` = tap (no-op, reserved for Step 12 item selection; NOT a rejected merge).
+- Drop: empty cell -> `MoveItem`; occupied -> `TryMerge`, and if that fails (different item, or both max tier) -> `MoveItem`, which swaps the two. Off-board or same-cell drops snap back via `ResyncView`.
+- Cancel (snap back): if the board removes/moves the pressed cell mid-gesture (e.g. an order consumes it) or the app loses focus / pauses.
+- Raycasts onto a plane through `GridToWorld(0,0)`. It has no knowledge of generators or orders.
 
 **Generator** (`GeneratorManager.TryGenerate(GeneratorData)`), gate order is cheapest-fail-first and nothing is spent until all pass:
 0. config: `GeneratorData.Validate` + every chain's tier 1 (and tier 2 if `secondTierChance > 0`) exists in the registry (`BoardManager.IsKnownItem`), else `InvalidConfig` + error log

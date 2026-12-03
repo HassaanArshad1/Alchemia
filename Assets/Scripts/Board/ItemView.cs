@@ -6,12 +6,22 @@ namespace Alchemia.Board
     [RequireComponent(typeof(SpriteRenderer))]
     public class ItemView : MonoBehaviour
     {
+        // Added to the prefab's sorting order while dragged so the item always renders above the board items.
+        private const int DragSortingBoost = 100;
+
         private SpriteRenderer spriteRenderer;
+        private int baseSortingOrder;
         public MergeItem CurrentItem { get; private set; }
 
         private void Awake()
         {
             spriteRenderer = GetComponent<SpriteRenderer>();
+            baseSortingOrder = spriteRenderer.sortingOrder;
+        }
+
+        public void SetDragging(bool dragging)
+        {
+            spriteRenderer.sortingOrder = dragging ? baseSortingOrder + DragSortingBoost : baseSortingOrder;
         }
         
         public void Setup(MergeItem item, Vector3 worldPosition, float targetWorldSize)
@@ -40,6 +50,7 @@ namespace Alchemia.Board
 
         public void ReturnToPool()
         {
+            SetDragging(false); // a pooled view must never come back still boosted
             CurrentItem = null;
             gameObject.SetActive(false);
         }
