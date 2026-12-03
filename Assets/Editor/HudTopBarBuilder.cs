@@ -90,20 +90,36 @@ namespace Alchemia.Data.Editor
             SetRefs(xpView, ("playerLevel", level), ("levelText", levelText), ("fillImage", xpFill), ("xpText", xpText));
 
             // ----- Energy (center) -----
+            // Same pill height as coins. Icon + value sit in a self-sizing row centered in the pill,
+            // so the content stays centered for any number of digits.
             RectTransform energyGroup = CreateRect("EnergyGroup", bar);
-            Place(energyGroup, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(240f, 90f));
+            Place(energyGroup, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(200f, 70f));
             AddPill(energyGroup, pill);
 
-            Image eIcon = CreateImage("Icon", energyGroup, energyIcon, Color.white);
+            RectTransform energyRow = CreateRect("Content", energyGroup);
+            Place(energyRow, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(0f, 52f));
+            var rowLayout = energyRow.gameObject.AddComponent<HorizontalLayoutGroup>();
+            rowLayout.spacing = 8f;
+            rowLayout.childAlignment = TextAnchor.MiddleCenter;
+            rowLayout.childControlWidth = true;
+            rowLayout.childControlHeight = true;
+            rowLayout.childForceExpandWidth = false;
+            rowLayout.childForceExpandHeight = false;
+            var rowFitter = energyRow.gameObject.AddComponent<ContentSizeFitter>();
+            rowFitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            Image eIcon = CreateImage("Icon", energyRow, energyIcon, Color.white);
             eIcon.preserveAspect = true;
-            Place(eIcon.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(14f, 6f), new Vector2(52f, 52f));
+            var iconLayout = eIcon.gameObject.AddComponent<LayoutElement>();
+            iconLayout.preferredWidth = 52f;
+            iconLayout.preferredHeight = 52f;
 
-            Text energyText = CreateText("EnergyText", energyGroup, font, 38, FontStyle.Normal, TextAnchor.MiddleLeft);
-            Place(energyText.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(74f, 10f), new Vector2(160f, 50f));
+            Text energyText = CreateText("EnergyText", energyRow, font, 38, FontStyle.Normal, TextAnchor.MiddleLeft);
 
-            Text timerText = CreateText("RegenTimerText", energyGroup, font, 22, FontStyle.Normal, TextAnchor.MiddleLeft);
-            timerText.color = new Color(1f, 1f, 1f, 0.8f);
-            Place(timerText.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(76f, -26f), new Vector2(150f, 28f));
+            // Regen countdown sits just below the pill, so the value never shifts when it hides at the cap.
+            Text timerText = CreateText("RegenTimerText", energyGroup, font, 22, FontStyle.Normal, TextAnchor.MiddleCenter);
+            timerText.color = new Color(1f, 1f, 1f, 0.85f);
+            Place(timerText.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 1f), new Vector2(0f, -2f), new Vector2(150f, 26f));
 
             var energyView = Undo.AddComponent<EnergyDisplayView>(energyGroup.gameObject);
             SetRefs(energyView, ("energySystem", energy), ("energyText", energyText), ("regenTimerText", timerText));
