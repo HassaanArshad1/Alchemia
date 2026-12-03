@@ -130,6 +130,8 @@ Chains so far: potion (5 tiers), herb (4), bottle (4), crystal (3).
 - `CurrencyWallet`: `Get/Add/TrySpend/CanAfford(CurrencyType, amount)`, `OnBalanceChanged`. Only `CurrencyType.Coins` exists.
 - `PlayerLevel`: `Level`, `Xp`, `XpToNextLevel`, `Progress01`, `AddXp` (handles multi-level grants), `OnXpChanged`, `OnLevelUp`; grants level-up rewards through `EnergySystem` and `CurrencyWallet`.
 - All three expose `CaptureState()` / `RestoreState()` (serializable structs) for the Step 13 save system.
+- All three use `[DefaultExecutionOrder(-100)]` so they initialize before anything reads them. HUD views also re-read their value in `Start()` as a safety net. Follow the same pattern for any new system/view pair.
+- The energy HUD shows the plain current value (e.g. `49`), not `current/cap`.
 - `GameClock` (`Alchemia.Core`): `UtcNow`, `UnixSecondsNow`; editor/dev-only `DebugAdvance(seconds)` to test regen. Resets each play session.
 
 **GameManager** (`Alchemia.Core`): singleton with `GameState { Menu, Playing }`, starting in `Playing` (the game boots straight into the board; `Menu` is reserved for a future splash/loading screen). Nothing subscribes to `OnStateChanged` yet. Detaches itself to the scene root in `Awake` before `DontDestroyOnLoad`, so it can stay grouped under `Managers` in the scene.

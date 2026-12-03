@@ -15,6 +15,9 @@ namespace Alchemia.Systems
             Show(wallet.Get(CurrencyType.Coins));
         }
 
+        // Safety net: re-read once every Awake has run, whatever the script execution order.
+        private void Start() => Show(wallet.Get(CurrencyType.Coins));
+
         private void OnDisable()
         {
             wallet.OnBalanceChanged -= HandleBalanceChanged;

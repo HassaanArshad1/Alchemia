@@ -19,6 +19,8 @@ namespace Alchemia.Meta
     }
 
     /// <summary>Soft-currency balances. Coins are earned from customers and selling, spent on shop upgrades.</summary>
+    // Initialize before HUD views and gameplay systems read from it.
+    [DefaultExecutionOrder(-100)]
     public class CurrencyWallet : MonoBehaviour
     {
         [SerializeField] private EconomyConfig config;

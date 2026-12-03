@@ -17,6 +17,8 @@ namespace Alchemia.Meta
     /// Regen is timestamp-based: no ticking counters, so a resumed or reloaded game catches up
     /// by comparing "now" with the anchor. Rewards may push energy above the regen cap.
     /// </summary>
+    // Initialize before HUD views and gameplay systems read from it.
+    [DefaultExecutionOrder(-100)]
     public class EnergySystem : MonoBehaviour
     {
         [SerializeField] private EconomyConfig config;

@@ -15,6 +15,8 @@ namespace Alchemia.Meta
     /// XP and player level. XP needed per level comes from EconomyConfig's curve.
     /// Level-ups grant rewards (energy refill to the regen cap, coins scaled by level).
     /// </summary>
+    // Initialize before HUD views and gameplay systems read from it.
+    [DefaultExecutionOrder(-100)]
     public class PlayerLevel : MonoBehaviour
     {
         [SerializeField] private EconomyConfig config;

@@ -20,6 +20,9 @@ namespace Alchemia.Systems
             HandleEnergyChanged(energySystem.Current);
         }
 
+        // Safety net: re-read once every Awake has run, whatever the script execution order.
+        private void Start() => HandleEnergyChanged(energySystem.Current);
+
         private void OnDisable()
         {
             energySystem.OnEnergyChanged -= HandleEnergyChanged;
@@ -38,7 +41,7 @@ namespace Alchemia.Systems
 
         private void HandleEnergyChanged(int energy)
         {
-            energyText.text = $"{energy}/{energySystem.RegenCap}";
+            energyText.text = energy.ToString();
         }
     }
 }

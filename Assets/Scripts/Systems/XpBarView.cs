@@ -22,6 +22,9 @@ namespace Alchemia.Systems
             Refresh();
         }
 
+        // Safety net: re-read once every Awake has run, whatever the script execution order.
+        private void Start() => Refresh();
+
         private void OnDisable()
         {
             playerLevel.OnXpChanged -= HandleXpChanged;
