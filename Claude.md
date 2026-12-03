@@ -40,6 +40,7 @@ Polish the core loop first (Phase 1) before building the meta (Phase 2).
 - Grid: 7x9. Items are identified by `(chainId, tier)`. **Tiers are 1-indexed.**
 - **Persistent board**: one ongoing board saved between sessions (no levels / win screens).
 - Generators are **off-board** (a dock at the bottom of the screen), never on the grid, never mergeable.
+- **No generator cooldown**: every tap spends energy and spawns immediately; energy is the only limit (`cooldownSeconds = 0`). The cooldown code is kept for possible special generators. A charges model (Merge Mansion style) may come with shop upgrades in Step 16 if pacing needs it.
 - Board-full on generate = fail the whole generation (all-or-nothing). No queueing.
 - Dropping an item on a non-mergeable item **swaps** them (Merge Mansion style).
 - Board clog relief: **sell items for coins** (select item -> info bar -> sell; higher tiers sell for more). No free trash.
@@ -115,7 +116,7 @@ Chains so far: potion (5 tiers), herb (4), bottle (4), crystal (3).
 **Input**: `BoardInputHandler` handles drag/drop only. Empty cell -> `MoveItem`; occupied -> `TryMerge`, and if that fails (different item, or both max tier) -> `MoveItem`, which swaps the two. Off-board or same-cell drops snap back via `ResyncView`. It has no knowledge of generators or orders.
 
 **Generator** (`GeneratorManager.TryGenerate(GeneratorData)`), gate order is cheapest-fail-first:
-1. cooldown (`Dictionary<generatorId, readyAtTime>` against `Time.time`)
+1. cooldown (`Dictionary<generatorId, readyAtTime>` against `Time.time`; skipped in practice since `cooldownSeconds` is 0)
 2. energy availability (`MetaManager.HasEnergy`, not yet spent)
 3. roll count in `[minSpawnCount, maxSpawnCount]` and require that many empty cells (all-or-nothing)
 4. commit: spend energy, place each tile (random chain from `possibleChainIds`, tier 2 with `secondTierChance` else tier 1), start cooldown

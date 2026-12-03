@@ -22,4 +22,4 @@ MonoBehaviour:
   maxSpawnCount: 3
   secondTierChance: 0.15
   energyCost: 1
-  cooldownSeconds: 2
+  cooldownSeconds: 0

@@ -27,7 +27,7 @@ namespace Alchemia.Data
         [Tooltip("Energy spent per activation \u2014 flat, regardless of how many tiles roll.")]
         public int energyCost = 1;
 
-        [Tooltip("Seconds before this generator can fire again.")]
-        public float cooldownSeconds = 2f;
+        [Tooltip("Seconds before this generator can fire again. 0 = every tap works (energy is the only limit).")]
+        [Min(0f)] public float cooldownSeconds = 0f;
     }
 }
