@@ -155,6 +155,21 @@ namespace Alchemia.Board
             return true;
         }
 
+        /// <summary>True if the item is valid and defined in the ItemRegistry (i.e. it can be shown and merged).</summary>
+        public bool IsKnownItem(ItemData item)
+        {
+            return item.IsValid && itemRegistry.TryGetItem(item.chainId, item.tier, out _);
+        }
+
+        public int CountEmptyCells()
+        {
+            int count = 0;
+            for (int j = 0; j < height; j++)
+                for (int i = 0; i < width; i++)
+                    if (cells[i, j].IsEmpty) count++;
+            return count;
+        }
+
         public bool TryGetFirstEmptyCell(out int x, out int y)
         {
             for (int j = 0; j < height; j++)

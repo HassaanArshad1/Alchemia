@@ -41,7 +41,7 @@ Polish the core loop first (Phase 1) before building the meta (Phase 2).
 - **Persistent board**: one ongoing board saved between sessions (no levels / win screens).
 - Generators are **off-board** (a dock at the bottom of the screen), never on the grid, never mergeable.
 - **No generator cooldown**: every tap spends energy and spawns immediately; energy is the only limit (`cooldownSeconds = 0`). The cooldown code is kept for possible special generators. A charges model (Merge Mansion style) may come with shop upgrades in Step 16 if pacing needs it.
-- Board-full on generate = fail the whole generation (all-or-nothing). No queueing.
+- Generate checks space **before** rolling: the tap fails (`BoardFull`) only if fewer than `minSpawnCount` cells are free (1 = completely full). Otherwise the rolled count (min..max) is capped to the free cells, so a tap with any room always spawns. No queueing. (Replaced the old all-or-nothing rule on 2026-12-03.)
 - Dropping an item on a non-mergeable item **swaps** them (Merge Mansion style).
 - Board clog relief: **sell items for coins** (select item -> info bar -> sell; higher tiers sell for more). No free trash.
 - No automatic cash-in at max tier. Max-tier items are used by big orders or sold. `BoardManager.OnMaxTierCreated` is a hook for celebration feedback only.
@@ -115,13 +115,14 @@ Chains so far: potion (5 tiers), herb (4), bottle (4), crystal (3).
 
 **Input**: `BoardInputHandler` handles drag/drop only. Empty cell -> `MoveItem`; occupied -> `TryMerge`, and if that fails (different item, or both max tier) -> `MoveItem`, which swaps the two. Off-board or same-cell drops snap back via `ResyncView`. It has no knowledge of generators or orders.
 
-**Generator** (`GeneratorManager.TryGenerate(GeneratorData)`), gate order is cheapest-fail-first:
+**Generator** (`GeneratorManager.TryGenerate(GeneratorData)`), gate order is cheapest-fail-first and nothing is spent until all pass:
+0. config: `GeneratorData.Validate` + every chain's tier 1 (and tier 2 if `secondTierChance > 0`) exists in the registry (`BoardManager.IsKnownItem`), else `InvalidConfig` + error log
 1. cooldown (`Dictionary<generatorId, readyAtTime>` against `Time.time`; skipped in practice since `cooldownSeconds` is 0)
 2. energy availability (`MetaManager.HasEnergy`, not yet spent)
-3. roll count in `[minSpawnCount, maxSpawnCount]` and require that many empty cells (all-or-nothing)
+3. space: `CountEmptyCells() >= minSpawnCount`, then roll `[minSpawnCount, maxSpawnCount]` and cap to free cells
 4. commit: spend energy, place each tile (random chain from `possibleChainIds`, tier 2 with `secondTierChance` else tier 1), start cooldown
 - Events: `OnItemGenerated(x, y, ItemData)` per tile, `OnGenerationComplete(generatorId, count)`, `OnGenerateFailed(GenerateFailReason)`.
-- `GenerateFailReason { OnCooldown, NoEnergy, BoardFull }` lives in `Alchemia.Generator`.
+- `GenerateFailReason { OnCooldown, NoEnergy, BoardFull, InvalidConfig }` lives in `Alchemia.Generator`.
 - Cost is flat per activation, not per tile. `generatorId` is kept deliberately (save-friendly key, future multiple generators).
 
 **Orders** (`OrderManager`): `Order` is a plain runtime object, not an asset. `OrderGenerationConfig` (chain pool, tier range, `rewardPerTier`) drives procedural generation. `TryFulfillOrder(orderId)` finds a matching board item, removes it, adds energy, replaces the order. Events: `OnOrderCreated`, `OnOrderFulfilled`, `OnFulfillFailed`. `OrderDockController` binds orders to `OrderSlotView`s and resolves sprites through `ItemRegistry`. (Step 11 reworks this into multi-item customer orders paying coins + XP.)
