@@ -84,7 +84,7 @@ Done: 1 setup, 2 GameManager, 3 BoardManager grid, 4 MergeItem + ItemRegistry, 5
 ```
 Assets/
   Editor/       Alchemia.Data.Editor   MergeChainGeneratorWIndow (sic), ItemRegistryEditor, PlaceholderSpriteGenerator, HudTopBarBuilder
-  Scripts/
+  Scripts/      (Alchemia.asmdef -> assembly "Alchemia"; refs Unity.InputSystem, UnityEngine.UI)
     Board/      Alchemia.Board      BoardManager, BoardView, Cell (+ItemData), ItemView, ItemViewPool, CameraBoardFitter
     Core/       Alchemia.Core       GameManager, GameClock
     Data/       Alchemia.Data       ItemRegistry, MergeItem, GeneratorData, OrderGenerationConfig, EconomyConfig
@@ -94,7 +94,17 @@ Assets/
     Systems/    Alchemia.Systems    BoardInputHandler, InputReader, EnergyDisplayView, CoinDisplayView, XpBarView, SafeAreaFitter
   ScriptableObjects/   GeneratorData, ItemRegistry, OrderGenerationConfig, EconomyConfig, plus Potions/ Herbs/ Bottles/ Crystals/ (MergeItem assets)
   Sprites/             Board/, UI/, and one folder per chain (mirrors the ScriptableObjects chain folder name)
+  Tests/EditMode/      Alchemia.Tests  AlchemiaTestBase, BoardManagerTests, GeneratorManagerTests, EnergySystemTests
 ```
+
+## Tests
+
+EditMode NUnit tests in `Assets/Tests/EditMode` (assembly `Alchemia.Tests.EditMode`, editor-only, references `Alchemia`). Run them from Window > General > Test Runner, or via MCP `run_tests` (mode EditMode, assembly `Alchemia.Tests.EditMode`). They take about 2 s.
+- `AlchemiaTestBase` builds real components and ScriptableObjects in memory (no scene, no assets on disk), wires private `[SerializeField]` fields through `SerializedObject`, and calls `Awake` by reflection (EditMode does not call it on `AddComponent`). Test registry chains: `a` (3 tiers), `b` (2), `c` (1). `FillBoard(board, leaveFree)` fills with max-tier `b` items. Everything is destroyed and `GameClock` is reset in TearDown.
+- Expected `Debug.LogError`s must be declared with `LogAssert.Expect`, otherwise the test fails.
+- Energy regen is tested with `GameClock.DebugAdvance`. Generator tests seed `Random.InitState`.
+- Run the tests before every commit that touches Board, Generator or Meta. Add a test with every bug fix.
+- Input (`BoardInputHandler`) is not unit tested yet; it was verified in Play mode via MCP. PlayMode tests are a possible later addition.
 
 Asset naming: `<Prefix>_Tier<N>.asset` (e.g. `Herb_Tier2`), icons `<Prefix>_Tier<N>_icon.png`.
 `chainId` is lowercase (`"potion"`), the name prefix is capitalized (`"Potion"`). They are different strings and both matter.
