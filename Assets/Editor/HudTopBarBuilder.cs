@@ -63,18 +63,20 @@ namespace Alchemia.Data.Editor
             bar.offsetMin = new Vector2(30f, -130f);
             bar.offsetMax = new Vector2(-30f, -20f);
 
-            // ----- Level + XP (left) -----
-            RectTransform levelGroup = CreateRect("LevelGroup", bar);
-            Place(levelGroup, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(330f, 90f));
+            // Every group uses the same pattern: a self-sizing horizontal row (CreateRow) whose
+            // children declare their size via LayoutElement or their own preferred size.
+
+            // ----- Level + XP (left): row pinned to the bar's left edge -----
+            RectTransform levelGroup = CreateRow("LevelGroup", bar, new Vector2(0f, 0.5f), TextAnchor.MiddleLeft, 90f, 10f);
 
             Image badge = CreateImage("LevelBadge", levelGroup, knob, BadgeColor);
-            Place(badge.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(90f, 90f));
+            SetPreferredSize(badge, 90f, 90f);
             Text levelText = CreateText("LevelText", badge.rectTransform, font, 40, FontStyle.Bold, TextAnchor.MiddleCenter);
             Stretch(levelText.rectTransform, 0f);
 
             Image xpBg = CreateImage("XpBarBg", levelGroup, pill, new Color(0f, 0f, 0f, 0.45f));
             xpBg.type = Image.Type.Sliced;
-            Place(xpBg.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(100f, 0f), new Vector2(220f, 34f));
+            SetPreferredSize(xpBg, 220f, 34f);
 
             Image xpFill = CreateImage("XpBarFill", xpBg.rectTransform, pill, XpFillColor);
             xpFill.type = Image.Type.Filled;
@@ -96,23 +98,11 @@ namespace Alchemia.Data.Editor
             Place(energyGroup, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(200f, 70f));
             AddPill(energyGroup, pill);
 
-            RectTransform energyRow = CreateRect("Content", energyGroup);
-            Place(energyRow, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(0f, 52f));
-            var rowLayout = energyRow.gameObject.AddComponent<HorizontalLayoutGroup>();
-            rowLayout.spacing = 8f;
-            rowLayout.childAlignment = TextAnchor.MiddleCenter;
-            rowLayout.childControlWidth = true;
-            rowLayout.childControlHeight = true;
-            rowLayout.childForceExpandWidth = false;
-            rowLayout.childForceExpandHeight = false;
-            var rowFitter = energyRow.gameObject.AddComponent<ContentSizeFitter>();
-            rowFitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+            RectTransform energyRow = CreateRow("Content", energyGroup, new Vector2(0.5f, 0.5f), TextAnchor.MiddleCenter, 52f, 8f);
 
             Image eIcon = CreateImage("Icon", energyRow, energyIcon, Color.white);
             eIcon.preserveAspect = true;
-            var iconLayout = eIcon.gameObject.AddComponent<LayoutElement>();
-            iconLayout.preferredWidth = 52f;
-            iconLayout.preferredHeight = 52f;
+            SetPreferredSize(eIcon, 52f, 52f);
 
             Text energyText = CreateText("EnergyText", energyRow, font, 38, FontStyle.Normal, TextAnchor.MiddleLeft);
 
@@ -125,16 +115,18 @@ namespace Alchemia.Data.Editor
             SetRefs(energyView, ("energySystem", energy), ("energyText", energyText), ("regenTimerText", timerText));
 
             // ----- Coins (right) -----
+            // Same pill size as energy; content centered the same way.
             RectTransform coinGroup = CreateRect("CoinGroup", bar);
-            Place(coinGroup, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), Vector2.zero, new Vector2(220f, 70f));
+            Place(coinGroup, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), Vector2.zero, new Vector2(200f, 70f));
             AddPill(coinGroup, pill);
 
-            Image cIcon = CreateImage("Icon", coinGroup, coinIcon, Color.white);
-            cIcon.preserveAspect = true;
-            Place(cIcon.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(12f, 0f), new Vector2(52f, 52f));
+            RectTransform coinRow = CreateRow("Content", coinGroup, new Vector2(0.5f, 0.5f), TextAnchor.MiddleCenter, 52f, 8f);
 
-            Text coinText = CreateText("CoinText", coinGroup, font, 38, FontStyle.Normal, TextAnchor.MiddleLeft);
-            Place(coinText.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(72f, 0f), new Vector2(140f, 50f));
+            Image cIcon = CreateImage("Icon", coinRow, coinIcon, Color.white);
+            cIcon.preserveAspect = true;
+            SetPreferredSize(cIcon, 52f, 52f);
+
+            Text coinText = CreateText("CoinText", coinRow, font, 38, FontStyle.Normal, TextAnchor.MiddleLeft);
 
             var coinView = Undo.AddComponent<CoinDisplayView>(coinGroup.gameObject);
             SetRefs(coinView, ("wallet", wallet), ("coinText", coinText));
@@ -164,6 +156,38 @@ namespace Alchemia.Data.Editor
             rt.pivot = pivot;
             rt.anchoredPosition = position;
             rt.sizeDelta = size;
+        }
+
+        /// <summary>
+        /// A horizontal row that sizes itself to its children. Anchor and pivot are the same point,
+        /// so when the content width changes the row grows/shrinks around that point
+        /// (center point = stays centered, left point = stays pinned left).
+        /// </summary>
+        private static RectTransform CreateRow(string name, Transform parent, Vector2 anchorAndPivot,
+            TextAnchor alignment, float height, float spacing)
+        {
+            RectTransform row = CreateRect(name, parent);
+            Place(row, anchorAndPivot, anchorAndPivot, Vector2.zero, new Vector2(0f, height));
+
+            var layout = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+            layout.spacing = spacing;
+            layout.childAlignment = alignment;
+            layout.childControlWidth = true;   // size children from their preferred sizes
+            layout.childControlHeight = true;
+            layout.childForceExpandWidth = false;
+            layout.childForceExpandHeight = false;
+
+            var fitter = row.gameObject.AddComponent<ContentSizeFitter>();
+            fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize; // shrink-wrap to content
+            return row;
+        }
+
+        /// <summary>Fixed-size child of a CreateRow row.</summary>
+        private static void SetPreferredSize(Component child, float width, float height)
+        {
+            var element = child.gameObject.AddComponent<LayoutElement>();
+            element.preferredWidth = width;
+            element.preferredHeight = height;
         }
 
         private static void Stretch(RectTransform rt, float inset)
