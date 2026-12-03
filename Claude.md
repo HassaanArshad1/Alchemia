@@ -104,8 +104,8 @@ Chains so far: potion (5 tiers), herb (4), bottle (4), crystal (3).
 
 **Board** (`BoardManager`): owns `Cell[,]`. Pure grid logic, knows nothing about generators or orders.
 - Data: `Width`, `Height`, `InBounds`, `GridToWorld`, `WorldToGrid`, `GetCell`, `IsEmpty`
-- Mutation: `PlaceItem`, `RemoveItem`, `MoveItem` (swaps if target occupied), `TryMerge`
-- Queries: `TryGetFirstEmptyCell`, `TryGetEmptyCells(count, out list)`, `TryFindItemOfType(chainId, tier, out x, out y)`
+- Mutation: `PlaceItem` (empty cells only; rejects out-of-bounds, occupied cells and items missing from the registry, returns false), `RemoveItem` (false and no event on an empty cell), `MoveItem` (swaps if target occupied), `TryMerge` (false for unknown items)
+- Queries: `IsKnownItem(item)`, `CountEmptyCells`, `TryGetFirstEmptyCell`, `TryGetEmptyCells(count, out list)`, `TryFindItemOfType(chainId, tier, out x, out y)`
 - Events: `OnItemPlaced`, `OnItemRemoved`, `OnItemMoved`, `OnItemsMerged`, `OnMaxTierCreated` (raised after `OnItemsMerged` when the result is the top tier of its chain; celebration hook)
 - `TryMerge` resolves the next tier via `ItemRegistry.GetItem` + `GetNextTier`. Two max-tier items simply refuse to merge (returns false).
 - `ItemRegistry`: `GetItem` logs a warning when missing (use it when the item must exist); `TryGetItem` / `GetNextTier` / `IsMaxTier` are silent (a missing next tier just means max tier).

@@ -85,10 +85,20 @@ namespace Alchemia.Board
             return c != null && c.IsEmpty;
         }
 
+        /// <summary>
+        /// Places an item into an EMPTY cell. Rejects out-of-bounds cells, occupied cells
+        /// (overwriting would orphan the old view) and items missing from the ItemRegistry
+        /// (they would become invisible blockers).
+        /// </summary>
         public bool PlaceItem(int x, int y, ItemData item)
         {
             Cell c = GetCell(x, y);
-            if (c == null) return false;
+            if (c == null || !c.IsEmpty) return false;
+            if (!IsKnownItem(item))
+            {
+                Debug.LogWarning($"BoardManager: refused to place unknown item '{item.chainId}' T{item.tier} at ({x},{y}).");
+                return false;
+            }
 
             c.SetItem(item);
             OnItemPlaced?.Invoke(x, y, item);
@@ -98,7 +108,7 @@ namespace Alchemia.Board
         public bool RemoveItem(int x, int y)
         {
             Cell c = GetCell(x, y);
-            if (c == null) return false;
+            if (c == null || c.IsEmpty) return false;
 
             c.Clear();
             OnItemRemoved?.Invoke(x, y);
@@ -137,9 +147,9 @@ namespace Alchemia.Board
             ItemData a = fromCell.Item;
             ItemData b = toCell.Item;
 
-            if (a.chainId != b.chainId || a.tier != b.tier) return false;
-            
-            MergeItem current = itemRegistry.GetItem(a.chainId, a.tier);
+            if (!a.CanMergeWith(b)) return false;
+
+            if (!itemRegistry.TryGetItem(a.chainId, a.tier, out MergeItem current)) return false; // unknown item: never merge
             MergeItem next = itemRegistry.GetNextTier(current);
             if (next == null) return false; // both items are already max tier; nothing to merge into
 
