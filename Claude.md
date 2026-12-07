@@ -84,7 +84,8 @@ Done: 1 setup, 2 GameManager, 3 BoardManager grid, 4 MergeItem + ItemRegistry, 5
 ```
 Assets/
   Editor/       Alchemia.Data.Editor   MergeChainGeneratorWIndow (sic), ItemRegistryEditor, PlaceholderSpriteGenerator, HudTopBarBuilder
-  Scripts/      (Alchemia.asmdef -> assembly "Alchemia"; refs Unity.InputSystem, UnityEngine.UI)
+  Plugins/Demigiant/DOTween/   DOTween 1.3.045 (free, Asset Store). Modules compile as asmdef "DOTween.Modules" (made by Utility Panel > Create ASMDEF; redo that after a DOTween update). Settings in Resources/DOTweenSettings.asset
+  Scripts/      (Alchemia.asmdef -> assembly "Alchemia"; refs Unity.InputSystem, UnityEngine.UI, DOTween.Modules)
     Board/      Alchemia.Board      BoardManager, BoardView, Cell (+ItemData), ItemView, ItemViewPool, CameraBoardFitter
     Core/       Alchemia.Core       GameManager, GameClock
     Data/       Alchemia.Data       ItemRegistry, MergeItem, GeneratorData, OrderGenerationConfig, EconomyConfig
