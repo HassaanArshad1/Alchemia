@@ -89,7 +89,7 @@ Assets/
     Board/      Alchemia.Board      BoardManager, BoardView, Cell (+ItemData), ItemView, ItemViewPool, CameraBoardFitter
     Core/       Alchemia.Core       GameManager, GameClock
     Data/       Alchemia.Data       ItemRegistry, MergeItem, GeneratorData, OrderGenerationConfig, EconomyConfig, FeelConfig
-    Generator/  Alchemia.Generator  GeneratorManager, GeneratorSlot
+    Generator/  Alchemia.Generator  GeneratorManager, GeneratorSlot, GeneratorSpawnFx
     Meta/       Alchemia.Meta       EnergySystem, CurrencyWallet (+CurrencyType), PlayerLevel
     Order/      Alchemia.Order      Order, OrderManager, OrderSlotView, OrderDockController
     Systems/    Alchemia.Systems    BoardInputHandler, InputReader, EnergyDisplayView, CoinDisplayView, XpBarView, SafeAreaFitter
@@ -128,6 +128,9 @@ Chains so far: potion (5 tiers), herb (4), bottle (4), crystal (3).
 - `ItemView.TweenTo(pos, duration, ease)` eases from wherever the view is now (restarts if already tweening). `MoveTo` is instant and kills any running move tween, as do `SetDragging(true)`, `Setup` and `ReturnToPool`, so a grabbed, despawned or reused view never fights a stale tween.
 - `BoardView.HandleItemMoved`: the moved (dropped) view settles into its cell (`settle*`), a displaced view slides across (`swap*`). `ResyncView` (snap-back / cancelled drag) uses `snapBack*` (OutBack, slight overshoot).
 - Merge pop: `BoardView` listens to `OnItemsMerged` (normal pop) and `OnMaxTierCreated` (bigger pop, replaces the normal one) and calls `ItemView.Punch`. The punch is a separate tween from movement (grabbing does not cut it short) and always returns to `baseScale` (set in `Setup` from the cell size); a killed punch snaps back to `baseScale`.
+- Spawn fly-out: `GeneratorSpawnFx` (on the `GeneratorSlot` button, generator side so Board stays generator-agnostic) handles `OnItemGenerated` (the view already exists at its cell, spawned by `OnItemPlaced`) by calling `ItemView.FlyIn`: the view jumps from the button (projected from the overlay canvas onto the board plane) into its cell while growing from `spawnStartScale`, staggered by `spawnStagger` per item in a tap (index reset on `OnGenerationComplete`). In flight it draws at +50 sorting (below a dragged item's +100). On `OnGenerationComplete` the button gets a press punch that always resets to its base scale.
+- `ItemView` has two tween slots: `moveTween` (TweenTo, FlyIn jump) and `scaleTween` (Punch, FlyIn grow). Killing the scale slot resets to `baseScale`.
+- DOTween gotcha: `SetDelay` on a Sequence (e.g. `DOJump`) is stored as a leading interval, so `Delay()` reads 0 and `Duration()` grows instead. `Goto` pauses a tween; use it only in tests.
 - Hit-testing always uses the logical cell, never the view's animated position.
 
 **Input**: `BoardInputHandler` handles drag/drop only, as a state machine `Idle -> Pressed -> Dragging`:

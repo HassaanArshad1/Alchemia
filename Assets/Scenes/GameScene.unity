@@ -1359,6 +1359,7 @@ GameObject:
   - component: {fileID: 613619055}
   - component: {fileID: 613619054}
   - component: {fileID: 613619053}
+  - component: {fileID: 613619057}
   m_Layer: 0
   m_Name: GeneratorSlot
   m_TagString: Untagged
@@ -1486,6 +1487,24 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 613619051}
   m_CullTransparentMesh: 1
+--- !u!114 &613619057
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 613619051}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4bdf79263b2994874a67400f07ab56c9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  generatorManager: {fileID: 434616269}
+  boardManager: {fileID: 1113892133}
+  boardView: {fileID: 1113892135}
+  boardCamera: {fileID: 330585545}
+  feelConfig: {fileID: 11400000, guid: 8828ce912a1c84b569291e03086a1eea, type: 2}
+  spawnOrigin: {fileID: 613619052}
 --- !u!1 &625316301
 GameObject:
   m_ObjectHideFlags: 0

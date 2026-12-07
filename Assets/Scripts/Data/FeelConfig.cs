@@ -37,5 +37,23 @@ namespace Alchemia.Data
         [Min(0)] public int punchVibrato = 2;
         [Tooltip("How far the pop swings back below the base scale (0 = no undershoot, 1 = full).")]
         [Range(0f, 1f)] public float punchElasticity = 0.5f;
+
+        [Header("Generator spawn")]
+        [Tooltip("Time for a spawned item to arc from the generator into its cell.")]
+        [Min(0f)] public float spawnFlyDuration = 0.35f;
+        public Ease spawnFlyEase = Ease.OutQuad;
+
+        [Tooltip("Height of the arc in world units (1 = one cell).")]
+        [Min(0f)] public float spawnArcHeight = 0.8f;
+
+        [Tooltip("Delay between items when one tap spawns several.")]
+        [Min(0f)] public float spawnStagger = 0.06f;
+
+        [Tooltip("Scale the item starts at when it leaves the generator (1 = full size).")]
+        [Range(0.05f, 1f)] public float spawnStartScale = 0.4f;
+
+        [Tooltip("Press pop on the generator button for each successful tap.")]
+        [Min(0f)] public float generatorPunch = 0.12f;
+        [Min(0f)] public float generatorPunchDuration = 0.2f;
     }
 }
