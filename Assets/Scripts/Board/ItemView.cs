@@ -1,3 +1,4 @@
+using DG.Tweening;
 using UnityEngine;
 using Alchemia.Data;
 
@@ -11,6 +12,8 @@ namespace Alchemia.Board
 
         private SpriteRenderer spriteRenderer;
         private int baseSortingOrder;
+        private Tween moveTween;
+
         public MergeItem CurrentItem { get; private set; }
 
         private void Awake()
@@ -21,11 +24,13 @@ namespace Alchemia.Board
 
         public void SetDragging(bool dragging)
         {
+            if (dragging) KillMoveTween(); // the finger owns the position now
             spriteRenderer.sortingOrder = dragging ? baseSortingOrder + DragSortingBoost : baseSortingOrder;
         }
-        
+
         public void Setup(MergeItem item, Vector3 worldPosition, float targetWorldSize)
         {
+            KillMoveTween(); // pooled views must not carry a tween from their previous life
             CurrentItem = item;
             spriteRenderer.sprite = item != null ? item.Sprite : null;
             transform.position = worldPosition;
@@ -43,16 +48,40 @@ namespace Alchemia.Board
             gameObject.SetActive(true);
         }
 
+        /// <summary>Instantly places the view (e.g. following the finger). Cancels any running move tween.</summary>
         public void MoveTo(Vector3 worldPosition)
         {
+            KillMoveTween();
             transform.position = worldPosition;
+        }
+
+        /// <summary>Eases the view from wherever it is now to the target. Restarts if already tweening.</summary>
+        public void TweenTo(Vector3 worldPosition, float duration, Ease ease)
+        {
+            KillMoveTween();
+            if (duration <= 0f)
+            {
+                transform.position = worldPosition;
+                return;
+            }
+            moveTween = transform.DOMove(worldPosition, duration)
+                .SetEase(ease)
+                .SetLink(gameObject); // auto-kill if the view is ever destroyed
         }
 
         public void ReturnToPool()
         {
+            KillMoveTween();
             SetDragging(false); // a pooled view must never come back still boosted
             CurrentItem = null;
             gameObject.SetActive(false);
+        }
+
+        private void KillMoveTween()
+        {
+            if (moveTween == null) return;
+            moveTween.Kill(); // stops where it is; does not jump to the end
+            moveTween = null;
         }
     }
 }

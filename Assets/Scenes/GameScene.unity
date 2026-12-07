@@ -2563,6 +2563,7 @@ MonoBehaviour:
   boardManager: {fileID: 1113892133}
   itemViewPool: {fileID: 1915608248}
   itemRegistry: {fileID: 11400000, guid: 48d79b2148ab74a41beffd132026ca43, type: 2}
+  feelConfig: {fileID: 11400000, guid: 8828ce912a1c84b569291e03086a1eea, type: 2}
   itemFillFactor: 0.85
 --- !u!1 &1120656210
 GameObject:

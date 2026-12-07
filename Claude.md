@@ -88,12 +88,12 @@ Assets/
   Scripts/      (Alchemia.asmdef -> assembly "Alchemia"; refs Unity.InputSystem, UnityEngine.UI, DOTween.Modules)
     Board/      Alchemia.Board      BoardManager, BoardView, Cell (+ItemData), ItemView, ItemViewPool, CameraBoardFitter
     Core/       Alchemia.Core       GameManager, GameClock
-    Data/       Alchemia.Data       ItemRegistry, MergeItem, GeneratorData, OrderGenerationConfig, EconomyConfig
+    Data/       Alchemia.Data       ItemRegistry, MergeItem, GeneratorData, OrderGenerationConfig, EconomyConfig, FeelConfig
     Generator/  Alchemia.Generator  GeneratorManager, GeneratorSlot
     Meta/       Alchemia.Meta       EnergySystem, CurrencyWallet (+CurrencyType), PlayerLevel
     Order/      Alchemia.Order      Order, OrderManager, OrderSlotView, OrderDockController
     Systems/    Alchemia.Systems    BoardInputHandler, InputReader, EnergyDisplayView, CoinDisplayView, XpBarView, SafeAreaFitter
-  ScriptableObjects/   GeneratorData, ItemRegistry, OrderGenerationConfig, EconomyConfig, plus Potions/ Herbs/ Bottles/ Crystals/ (MergeItem assets)
+  ScriptableObjects/   GeneratorData, ItemRegistry, OrderGenerationConfig, EconomyConfig, FeelConfig, plus Potions/ Herbs/ Bottles/ Crystals/ (MergeItem assets)
   Sprites/             Board/, UI/, and one folder per chain (mirrors the ScriptableObjects chain folder name)
   Tests/EditMode/      Alchemia.Tests  AlchemiaTestBase, BoardManagerTests, GeneratorManagerTests, EnergySystemTests
 ```
@@ -123,6 +123,11 @@ Chains so far: potion (5 tiers), herb (4), bottle (4), crystal (3).
 - `cellSize` and `origin` are private. Derive spacing with `Vector3.Distance(GridToWorld(0,0), GridToWorld(1,0))` rather than adding getters.
 
 **Views**: `BoardView` listens to board events and spawns/despawns `ItemView` via `ItemViewPool`. Item scale is derived from cell size at spawn (`itemFillFactor`, default 0.85), never baked into the prefab. `ItemView` prefab `SpriteRenderer` uses sorting order 1 so items draw above the board background (order 0); only the `Default` sorting layer exists.
+
+**Feel (tweens)**: the board logic is always instant; views catch up with DOTween and **input is never locked** by an animation. Timings/eases live in `FeelConfig` (assigned on `BoardView`; if unassigned, views snap instantly).
+- `ItemView.TweenTo(pos, duration, ease)` eases from wherever the view is now (restarts if already tweening). `MoveTo` is instant and kills any running move tween, as do `SetDragging(true)`, `Setup` and `ReturnToPool`, so a grabbed, despawned or reused view never fights a stale tween.
+- `BoardView.HandleItemMoved`: the moved (dropped) view settles into its cell (`settle*`), a displaced view slides across (`swap*`). `ResyncView` (snap-back / cancelled drag) uses `snapBack*` (OutBack, slight overshoot).
+- Hit-testing always uses the logical cell, never the view's animated position.
 
 **Input**: `BoardInputHandler` handles drag/drop only, as a state machine `Idle -> Pressed -> Dragging`:
 - Pointer down on an item = `Pressed`. It becomes `Dragging` only after moving `dragThresholdPixels` (10); the dragged `ItemView` gets `SetDragging(true)` (+100 sorting order, reset on drop and whenever a view returns to the pool).

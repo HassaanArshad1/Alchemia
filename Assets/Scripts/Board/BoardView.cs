@@ -10,6 +10,9 @@ namespace Alchemia.Board
         [SerializeField] private ItemViewPool itemViewPool;
         [SerializeField] private ItemRegistry itemRegistry;
 
+        [Tooltip("Tween timings. If unassigned, views snap instantly.")]
+        [SerializeField] private FeelConfig feelConfig;
+
         [SerializeField] private float itemFillFactor = 0.85f;
         
         private readonly Dictionary<(int x, int y), ItemView> activeViews = new Dictionary<(int x, int y), ItemView>();
@@ -59,15 +62,24 @@ namespace Alchemia.Board
             if (hadFrom) activeViews.Remove((fromX, fromY));
             if (hadTo) activeViews.Remove((toX, toY));
 
+            // The board has already moved; the views ease from where they are now.
             if (hadFrom)
             {
-                fromView.MoveTo(boardManager.GridToWorld(toX, toY));
+                // The moved item (usually just dropped under the finger) settles into its new cell.
+                if (feelConfig != null)
+                    fromView.TweenTo(boardManager.GridToWorld(toX, toY), feelConfig.settleDuration, feelConfig.settleEase);
+                else
+                    fromView.MoveTo(boardManager.GridToWorld(toX, toY));
                 activeViews[(toX, toY)] = fromView;
             }
 
             if (hadTo)
             {
-                toView.MoveTo(boardManager.GridToWorld(fromX, fromY));
+                // Swap: the displaced item slides across to the moved item's old cell.
+                if (feelConfig != null)
+                    toView.TweenTo(boardManager.GridToWorld(fromX, fromY), feelConfig.swapDuration, feelConfig.swapEase);
+                else
+                    toView.MoveTo(boardManager.GridToWorld(fromX, fromY));
                 activeViews[(fromX, fromY)] = toView;
             }
         }
@@ -78,12 +90,15 @@ namespace Alchemia.Board
             return view;
         }
         
+        /// <summary>Returns the view at (x, y) to its cell (snap-back after an off-board drop or a cancelled drag).</summary>
         public void ResyncView(int x, int y)
         {
-            if (activeViews.TryGetValue((x, y), out ItemView view))
-            {
+            if (!activeViews.TryGetValue((x, y), out ItemView view)) return;
+
+            if (feelConfig != null)
+                view.TweenTo(boardManager.GridToWorld(x, y), feelConfig.snapBackDuration, feelConfig.snapBackEase);
+            else
                 view.MoveTo(boardManager.GridToWorld(x, y));
-            }
         }
     }
 }
