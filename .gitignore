@@ -156,3 +156,6 @@ sysinfo.txt
 # MCP for Unity screenshots (default output folder)
 /[Aa]ssets/[Ss]creenshots/
 /[Aa]ssets/[Ss]creenshots.meta
+
+# macOS
+.DS_Store
