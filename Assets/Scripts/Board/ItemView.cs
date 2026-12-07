@@ -13,6 +13,8 @@ namespace Alchemia.Board
         private SpriteRenderer spriteRenderer;
         private int baseSortingOrder;
         private Tween moveTween;
+        private Tween punchTween;
+        private Vector3 baseScale = Vector3.one; // set in Setup from the cell size; punches always return here
 
         public MergeItem CurrentItem { get; private set; }
 
@@ -30,7 +32,9 @@ namespace Alchemia.Board
 
         public void Setup(MergeItem item, Vector3 worldPosition, float targetWorldSize)
         {
-            KillMoveTween(); // pooled views must not carry a tween from their previous life
+            // Pooled views must not carry a tween from their previous life.
+            KillMoveTween();
+            KillPunchTween();
             CurrentItem = item;
             spriteRenderer.sprite = item != null ? item.Sprite : null;
             transform.position = worldPosition;
@@ -40,10 +44,15 @@ namespace Alchemia.Board
                 float nativeSize = Mathf.Max(
                     spriteRenderer.sprite.bounds.size.x,
                     spriteRenderer.sprite.bounds.size.y);
-                transform.localScale = nativeSize > 0f
+                baseScale = nativeSize > 0f
                     ? Vector3.one * (targetWorldSize / nativeSize)
                     : Vector3.one;
             }
+            else
+            {
+                baseScale = Vector3.one;
+            }
+            transform.localScale = baseScale;
 
             gameObject.SetActive(true);
         }
@@ -69,9 +78,22 @@ namespace Alchemia.Board
                 .SetLink(gameObject); // auto-kill if the view is ever destroyed
         }
 
+        /// <summary>
+        /// Scale pop around the base scale (merge feedback). Independent of movement, so
+        /// grabbing or moving the item does not cut it short. Restarts if already popping.
+        /// </summary>
+        public void Punch(float amount, float duration, int vibrato, float elasticity)
+        {
+            KillPunchTween();
+            if (amount <= 0f || duration <= 0f) return;
+            punchTween = transform.DOPunchScale(baseScale * amount, duration, vibrato, elasticity)
+                .SetLink(gameObject);
+        }
+
         public void ReturnToPool()
         {
             KillMoveTween();
+            KillPunchTween();
             SetDragging(false); // a pooled view must never come back still boosted
             CurrentItem = null;
             gameObject.SetActive(false);
@@ -82,6 +104,14 @@ namespace Alchemia.Board
             if (moveTween == null) return;
             moveTween.Kill(); // stops where it is; does not jump to the end
             moveTween = null;
+        }
+
+        private void KillPunchTween()
+        {
+            if (punchTween == null) return;
+            punchTween.Kill();
+            punchTween = null;
+            transform.localScale = baseScale; // an interrupted pop must not leave the item oversized
         }
     }
 }

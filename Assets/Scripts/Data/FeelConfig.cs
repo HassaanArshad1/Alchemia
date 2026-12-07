@@ -23,5 +23,19 @@ namespace Alchemia.Data
         [Tooltip("Item returning to its cell after an off-board drop or a cancelled drag.")]
         [Min(0f)] public float snapBackDuration = 0.2f;
         public Ease snapBackEase = Ease.OutBack;
+
+        [Header("Merge pop")]
+        [Tooltip("Extra scale at the peak of the pop on a merged item (0.25 = 25% bigger).")]
+        [Min(0f)] public float mergePunch = 0.25f;
+        [Min(0f)] public float mergePunchDuration = 0.25f;
+
+        [Tooltip("Bigger pop when the merge produced the top tier of its chain.")]
+        [Min(0f)] public float maxTierPunch = 0.45f;
+        [Min(0f)] public float maxTierPunchDuration = 0.4f;
+
+        [Tooltip("Oscillations in the pop. 1-2 reads as a single bouncy pop; higher wobbles.")]
+        [Min(0)] public int punchVibrato = 2;
+        [Tooltip("How far the pop swings back below the base scale (0 = no undershoot, 1 = full).")]
+        [Range(0f, 1f)] public float punchElasticity = 0.5f;
     }
 }

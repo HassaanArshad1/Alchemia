@@ -23,6 +23,8 @@ namespace Alchemia.Board
             boardManager.OnItemPlaced += HandleItemPlaced;
             boardManager.OnItemRemoved += HandleItemRemoved;
             boardManager.OnItemMoved += HandleItemMoved;
+            boardManager.OnItemsMerged += HandleItemsMerged;
+            boardManager.OnMaxTierCreated += HandleMaxTierCreated;
         }
 
         private void OnDisable()
@@ -30,6 +32,8 @@ namespace Alchemia.Board
             boardManager.OnItemPlaced -= HandleItemPlaced;
             boardManager.OnItemRemoved -= HandleItemRemoved;
             boardManager.OnItemMoved -= HandleItemMoved;
+            boardManager.OnItemsMerged -= HandleItemsMerged;
+            boardManager.OnMaxTierCreated -= HandleMaxTierCreated;
         }
         
         private void Awake()
@@ -82,6 +86,22 @@ namespace Alchemia.Board
                     toView.MoveTo(boardManager.GridToWorld(fromX, fromY));
                 activeViews[(fromX, fromY)] = toView;
             }
+        }
+
+        // By the time these fire, OnItemPlaced has already spawned the result's view at (x, y).
+        private void HandleItemsMerged(int x, int y, ItemData result)
+        {
+            if (feelConfig == null || !activeViews.TryGetValue((x, y), out ItemView view)) return;
+            view.Punch(feelConfig.mergePunch, feelConfig.mergePunchDuration,
+                       feelConfig.punchVibrato, feelConfig.punchElasticity);
+        }
+
+        // Raised right after OnItemsMerged; the bigger pop replaces the normal one.
+        private void HandleMaxTierCreated(int x, int y, ItemData result)
+        {
+            if (feelConfig == null || !activeViews.TryGetValue((x, y), out ItemView view)) return;
+            view.Punch(feelConfig.maxTierPunch, feelConfig.maxTierPunchDuration,
+                       feelConfig.punchVibrato, feelConfig.punchElasticity);
         }
 
         public ItemView GetViewAt(int x, int y)

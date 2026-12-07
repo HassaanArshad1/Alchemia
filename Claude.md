@@ -127,6 +127,7 @@ Chains so far: potion (5 tiers), herb (4), bottle (4), crystal (3).
 **Feel (tweens)**: the board logic is always instant; views catch up with DOTween and **input is never locked** by an animation. Timings/eases live in `FeelConfig` (assigned on `BoardView`; if unassigned, views snap instantly).
 - `ItemView.TweenTo(pos, duration, ease)` eases from wherever the view is now (restarts if already tweening). `MoveTo` is instant and kills any running move tween, as do `SetDragging(true)`, `Setup` and `ReturnToPool`, so a grabbed, despawned or reused view never fights a stale tween.
 - `BoardView.HandleItemMoved`: the moved (dropped) view settles into its cell (`settle*`), a displaced view slides across (`swap*`). `ResyncView` (snap-back / cancelled drag) uses `snapBack*` (OutBack, slight overshoot).
+- Merge pop: `BoardView` listens to `OnItemsMerged` (normal pop) and `OnMaxTierCreated` (bigger pop, replaces the normal one) and calls `ItemView.Punch`. The punch is a separate tween from movement (grabbing does not cut it short) and always returns to `baseScale` (set in `Setup` from the cell size); a killed punch snaps back to `baseScale`.
 - Hit-testing always uses the logical cell, never the view's animated position.
 
 **Input**: `BoardInputHandler` handles drag/drop only, as a state machine `Idle -> Pressed -> Dragging`:
